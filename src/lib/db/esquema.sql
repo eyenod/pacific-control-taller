@@ -151,3 +151,11 @@ CREATE TABLE IF NOT EXISTS metodos (
   activo        INTEGER NOT NULL DEFAULT 1,
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Lo que ya se copió al Drive de Pacific (clave: "doc:12", "ev:5").
+CREATE TABLE IF NOT EXISTS drive_sincronizado (
+  clave         TEXT PRIMARY KEY,
+  ruta_drive    TEXT NOT NULL,
+  id_drive      TEXT,
+  subido_en     TEXT NOT NULL DEFAULT (datetime('now'))
+);

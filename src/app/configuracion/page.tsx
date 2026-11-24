@@ -6,6 +6,8 @@ import { proveedor, redaccionesAprobadas } from "@/lib/contratos/documentos";
 import { aprobarClausula, guardarDatosPacific } from "@/app/contratos/acciones";
 import { guardarMetodoAccion } from "@/app/fichas/acciones";
 import { metodos } from "@/lib/fichas";
+import { conectado, configurado } from "@/lib/entrega/google";
+import { pendientesDeSubir } from "@/lib/entrega/drive";
 
 export const dynamic = "force-dynamic";
 const caja = "w-full rounded-md border border-linea bg-white px-3 py-2.5 text-base disabled:bg-papel";
@@ -52,6 +54,19 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           ))}
           <p className="text-xs text-veta">Recomendado: que el abogado las revise antes de aprobarlas.</p>
         </section>
+        <section id="drive" className="mt-6 space-y-2 rounded-xl border border-linea bg-white p-4">
+          <h2 className="font-medium">Copia en el Drive de Pacific</h2>
+          <p className="text-sm text-veta">Los PDF aprobados, recibos y fotos se copian solos a la carpeta “Control del taller”, una subcarpeta por folio. La app solo ve lo que ella misma crea.</p>
+          {conectado(db) ? (
+            <p className="text-sm text-emerald-800">Conectado. Pendientes de copiar: {pendientesDeSubir(db).length}.</p>
+          ) : configurado() ? (
+            esOmar ? <a href="/drive/conectar" className="inline-block rounded-md bg-tinta px-4 py-2 text-sm text-white">Conectar Drive</a>
+              : <p className="text-sm text-amber-800">Falta que Omar conecte su cuenta de Google.</p>
+          ) : (
+            <p className="text-sm text-amber-800">Todavía no está configurado en el servidor. Mientras, todo queda guardado aquí y se copia al conectar ({pendientesDeSubir(db).length} pendientes).</p>
+          )}
+        </section>
+
         <section id="metodos" className="mt-6 space-y-3 rounded-xl border border-linea bg-white p-4">
           <h2 className="font-medium">Métodos de construcción (fichas técnicas)</h2>
           <p className="text-sm text-veta">Cada ficha elige uno de estos métodos. Un paso por renglón.</p>

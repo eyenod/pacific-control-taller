@@ -1,7 +1,7 @@
 /** Lista de revisión del contrato (pura: se usa igual en el servidor y en pantalla). */
-import { compararFechas, diasEntre } from "../fechas.ts";
+import { compararFechas, diaDeLaSemana, diasEntre } from "../fechas.ts";
 import { montoEnLetra } from "../letra.ts";
-import { calcularPagos, porcentajesDe, totalContrato, type DatosContrato, type Persona, type Proveedor } from "./redaccion.ts";
+import { calcularPagos, entregaCalculada, porcentajesDe, totalContrato, type DatosContrato, type Persona, type Proveedor } from "./redaccion.ts";
 
 export interface Revision {
   texto: string;
@@ -30,6 +30,8 @@ export function revisar(d: DatosContrato, cliente: Persona, prov: Proveedor, apr
     !d.entregaManual || Boolean(d.entregaManual.motivo.trim()),
   );
   if (pcts.length >= 3) add("Omar aprobó la redacción de la cláusula de tres pagos", aprobadas.tresPagos);
+  const entrega = d.entregaManual?.fecha ?? entregaCalculada(d);
+  add("La entrega no cae en domingo", diaDeLaSemana(entrega) !== "domingo", false);
   if (d.apartado) add("Omar aprobó la redacción de la cláusula de apartado", aprobadas.apartado);
   if (d.apartado) add("Con apartado, la fecha límite suele quedar a más de 5 días de la firma (los recordatorios empiezan 5 días antes)", diasEntre(d.fechaFirma, d.fechaLimiteAnticipo) > 5, false);
   const semanas = d.plazo.semanas + d.plazo.dias / 7;

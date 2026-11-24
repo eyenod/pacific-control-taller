@@ -12,6 +12,7 @@ export function Encabezado({ usuario }: { usuario: Usuario }) {
         <nav className="flex gap-1 text-sm">
           <Link href="/" className="rounded-md px-2 py-2 hover:bg-linea sm:px-3">Proyectos</Link>
           <Link href="/semaforo" className="rounded-md px-2 py-2 hover:bg-linea sm:px-3">Semáforo</Link>
+          <Link href="/reporte" className="hidden rounded-md px-3 py-2 hover:bg-linea sm:inline-block">Reporte</Link>
           <Link href="/importacion" className="hidden rounded-md px-3 py-2 hover:bg-linea sm:inline-block">Histórico</Link>
           <Link href="/configuracion" className="hidden rounded-md px-3 py-2 hover:bg-linea sm:inline">Configuración</Link>
         </nav>

@@ -103,6 +103,7 @@ export default async function Proyectos({ searchParams }: { searchParams: Promis
           </ul>
         )}
         <p className="mt-8 flex justify-center gap-4 text-sm text-veta sm:hidden">
+          <Link href="/reporte" className="underline">Reporte</Link>
           <Link href="/importacion" className="underline">Histórico</Link>
           <Link href="/configuracion" className="underline">Configuración</Link>
         </p>
