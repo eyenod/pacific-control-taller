@@ -129,15 +129,26 @@ function etapaDesdeTexto(texto: string): Etapa | null {
 }
 
 /**
- * Leyenda escrita en la hoja 2025 (columna SEMAFORO). La hoja 2026 usa colores sin leyenda:
- * solo se aplican los que coinciden exactamente; el resto queda como aviso para confirmar con Leska.
+ * Significado del color del renglón ("semáforo" a mano). Null = sin significado: decide la fecha.
+ * - 2025: leyenda escrita en la propia hoja (columna SEMAFORO).
+ * - 2026 en adelante: lo que dijo Omar el 23 nov: rojo cancelado, verde finalizado, amarillo en proceso;
+ *   sin color = recién solicitado. Los demás tonos no tienen significado ("poco atendemos esos colores").
  */
-const LEYENDA_COLORES: Record<string, Etapa> = {
+const LEYENDA_2025: Record<string, Etapa | null> = {
   FFEA9999: "entregado", // FINALIZADO
   FF00FF00: "en_produccion", // EN PROCESO
   FFD9D9D9: "cancelado", // ABORTADO
-  // FFFFFF00 = PENDIENTE → se queda como cotizado
+  FFFFFF00: null, // PENDIENTE → decide la fecha
 };
+const LEYENDA_OMAR: Record<string, Etapa | null> = {
+  FFFF0000: "cancelado",
+  FF00FF00: "entregado",
+  FFFFFF00: "en_produccion",
+};
+
+export function leyendaColores(anio: number): Record<string, Etapa | null> {
+  return anio <= 2025 ? LEYENDA_2025 : LEYENDA_OMAR;
+}
 
 export function leerHojaMaestro(
   filas: unknown[][],
@@ -263,8 +274,9 @@ export function leerHojaMaestro(
       color: colores[i] ?? null,
     };
 
-    const porColor = p.color && p.color !== "FFFFFF00" ? LEYENDA_COLORES[p.color] ?? null : null;
-    if (p.color && !porColor && p.color !== "FFFFFF00" && p.color !== "FFFFFFFF") sinLeyenda.set(p.color, (sinLeyenda.get(p.color) ?? 0) + 1);
+    const leyenda = leyendaColores(anio);
+    const porColor = p.color ? leyenda[p.color] ?? null : null;
+    if (p.color && !(p.color in leyenda) && p.color !== "FFFFFFFF") sinLeyenda.set(p.color, (sinLeyenda.get(p.color) ?? 0) + 1);
     p.etapa =
       etapaDesdeTexto(p.notas) ??
       porColor ??
@@ -300,7 +312,7 @@ export function leerHojaMaestro(
 
   for (const [color, n] of sinLeyenda)
     avisos.push({ hoja, fila: null, folioOriginal: null, numero: null, tipo: "color_sin_leyenda",
-      detalle: `${n} ${n === 1 ? "renglón pintado" : "renglones pintados"} de #${color.slice(2)}: falta confirmar qué estado significa.` });
+      detalle: `${n} ${n === 1 ? "renglón pintado" : "renglones pintados"} de #${color.slice(2)}, un color sin significado: el estado sale de las fechas.` });
 
   return { proyectos, avisos, filasLeidas, filasOmitidas };
 }

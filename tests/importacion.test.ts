@@ -84,3 +84,13 @@ describe("importación del maestro", () => {
     expect(n).toBe(7);
   });
 });
+
+describe("colores del maestro", () => {
+  const fila = (folio: string) => [folio, "Cliente Demo", "1/10/2026", "Mueble", null, 1000, null, null, null, null, null];
+  it("2026: rojo cancelado, verde finalizado, amarillo en proceso (Omar, 23 nov)", () => {
+    const r = leerHojaMaestro([ENC_2026, fila("1201"), fila("1202"), fila("1203"), fila("1204")], "2026", 2026,
+      [null, "FFFF0000", "FF00FF00", "FFFFFF00", "FFFCE5CD"]);
+    expect(r.proyectos.map((p) => p.etapa)).toEqual(["cancelado", "entregado", "en_produccion", "cotizado"]);
+    expect(r.avisos.find((a) => a.tipo === "color_sin_leyenda")?.detalle).toMatch(/FCE5CD/);
+  });
+});

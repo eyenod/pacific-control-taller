@@ -6,7 +6,7 @@ import { Encabezado } from "@/componentes/Encabezado";
 export const dynamic = "force-dynamic";
 
 const TITULOS: Record<string, { titulo: string; ayuda: string }> = {
-  color_sin_leyenda: { titulo: "Colores sin significado", ayuda: "Renglones pintados con un color que no está en la leyenda. Dinos qué estado es cada color." },
+  color_sin_leyenda: { titulo: "Colores sin significado", ayuda: "Tonos fuera de la leyenda (rojo cancelado, verde finalizado, amarillo en proceso). Su estado sale de las fechas." },
   folio_repetido: { titulo: "Folios repetidos", ayuda: "El mismo número aparece más de una vez." },
   anticipo_mayor: { titulo: "Anticipo mayor que el total", ayuda: "Probablemente un dato cruzado." },
   comision: { titulo: "Comisión distinta del 3 %", ayuda: "" },

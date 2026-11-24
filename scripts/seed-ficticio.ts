@@ -51,7 +51,7 @@ MESES.forEach((mes, m) => {
       entregado ? Math.round(total * 0.03) : null,
       azar(10) === 0 ? "pausado por el cliente" : null,
     ]);
-    colores.push(entregado ? "FFEA9999" : anticipo ? "FF00FF00" : null);
+    colores.push(entregado ? "FF00FF00" : anticipo ? "FFFFFF00" : null);
   }
 });
 
