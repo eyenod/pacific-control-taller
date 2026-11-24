@@ -32,7 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <main className="grid min-h-dvh place-items-center px-5">
       <div className="w-full max-w-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/marca/pacific-logo-horizontal-rojo.svg" alt="Pacific Woodworks" className="mx-auto mb-8 h-10" />
+        <img src="/marca/pacific-woodworks-rojo.svg" alt="Pacific Woodworks" className="mx-auto mb-8 h-10" />
         <h1 className="mb-6 text-center text-lg font-medium">Control del taller</h1>
         <form action={entrar} className="space-y-4 rounded-xl border border-linea bg-white p-6 shadow-sm">
           <label className="block text-sm">

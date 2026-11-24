@@ -5,7 +5,8 @@
 import { abrirBase } from "../src/lib/db/index.ts";
 import { leerHojaMaestro } from "../src/lib/importacion/maestro.ts";
 import { guardarImportacion } from "../src/lib/importacion/guardar.ts";
-import { asegurarUsuarios } from "../src/lib/sesion.ts";
+import { asegurarUsuarios, type Usuario } from "../src/lib/sesion.ts";
+import { abrirBorrador, aprobar, crearProyecto, documento, enviarARevision, guardarBorrador } from "../src/lib/cotizacion/documentos.ts";
 
 const NOMBRES = [
   "Lucía Arena", "Marco Duna", "Sofía Brisa", "Tomás Coral", "Valeria Ola", "Iván Faro",
@@ -70,3 +71,23 @@ asegurarUsuarios(db, {
 });
 console.log(`Datos ficticios listos: ${resumen.proyectos} proyectos, ${resumen.clientes} clientes.`);
 console.log("Por etapa:", resumen.porEtapa);
+
+// Dos cotizaciones de ejemplo: una aprobada y otra esperando a Omar.
+const omar = db.prepare("SELECT id, usuario, nombre, rol FROM usuarios WHERE usuario = 'omar'").get() as unknown as Usuario;
+const leska = db.prepare("SELECT id, usuario, nombre, rol FROM usuarios WHERE usuario = 'leska'").get() as unknown as Usuario;
+function ejemplo(cliente: string, mueble: string, materiales: Array<[string, number, number]>, manoDeObra: number, quien: Usuario) {
+  const pid = crearProyecto(db, { cliente, descripcion: mueble, tipo: "mediano" }, leska);
+  const id = abrirBorrador(db, pid, leska);
+  guardarBorrador(db, id, {
+    ...documento(db, id)!.datos,
+    materiales: materiales.map(([descripcion, cantidad, pesos]) => ({ descripcion, cantidad, precioUnitario: pesos * 100 })),
+    manoDeObra: manoDeObra * 100,
+    instalacion: 150000,
+    notas: "Acabado en laca mate. Incluye instalación en sitio.",
+  }, leska);
+  enviarARevision(db, id, leska);
+  if (quien === omar) aprobar(db, id, omar);
+}
+ejemplo("Mónica Atardecer", "Credenza de parota 160 cm", [["Triplay de parota 18 mm", 3, 1850], ["Parota sólida (pie tablón)", 22, 145], ["Correderas de cierre lento", 4, 390], ["Laca mate", 2.5, 620]], 9500, omar);
+ejemplo("Rafael Estero", "Clóset con puertas corredizas", [["Triplay de pino 18 mm", 6, 980], ["Riel y herrajes corredizos", 2, 1450], ["Jaladeras", 4, 180]], 12000, leska);
+console.log("Cotizaciones de ejemplo: 1 aprobada, 1 esperando a Omar.");

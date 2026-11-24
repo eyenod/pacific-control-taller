@@ -6,6 +6,8 @@ import { Encabezado } from "@/componentes/Encabezado";
 import { ETAPAS } from "@/lib/etapas";
 import { formatoPesos, porcentajeDe } from "@/lib/dinero";
 import { fechaLarga } from "@/lib/fechas";
+import { cotizacionesDe, folioDeCotizacion } from "@/lib/cotizacion/documentos";
+import { abrirCotizacion } from "@/app/cotizaciones/acciones";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,10 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
+const ESTADO_COT: Record<string, string> = {
+  borrador: "Borrador", en_revision: "Esperando a Omar", aprobado: "Aprobada", enviado: "Enviada", anulado: "Anulada",
+};
+
 const fecha = (f: string | null) => (f ? fechaLarga(f) : <span className="text-veta">Sin fecha</span>);
 
 export default async function FichaProyecto({ params }: { params: Promise<{ id: string }> }) {
@@ -36,6 +42,7 @@ export default async function FichaProyecto({ params }: { params: Promise<{ id: 
     .get(Number(id)) as Proyecto | undefined;
   if (!p) notFound();
 
+  const cotizaciones = cotizacionesDe(db, p.id);
   const partidas = db.prepare("SELECT indice FROM partidas WHERE proyecto_id = ? ORDER BY indice").all(p.id) as Array<{ indice: number }>;
   const avisos = db.prepare(`SELECT fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
     .all(p.numero, p.hoja_origen) as Array<{ fila: number | null; tipo: string; detalle: string }>;
@@ -86,8 +93,36 @@ export default async function FichaProyecto({ params }: { params: Promise<{ id: 
           {p.importado === 1 && <Dato etiqueta="Origen">Importado de la hoja {p.hoja_origen}</Dato>}
         </dl>
 
-        <section className="mt-6 grid gap-3 sm:grid-cols-3">
-          {["Cotización", "Contrato", "Pagos y evidencia"].map((t) => (
+        <section className="mt-6 rounded-xl border border-linea bg-white p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="font-medium">Cotizaciones</h2>
+            {!cotizaciones.some((c) => c.estado === "borrador" || c.estado === "en_revision") && (
+              <form action={abrirCotizacion.bind(null, p.id)}>
+                <button className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">
+                  {cotizaciones.length ? "Nueva versión" : "Hacer cotización"}
+                </button>
+              </form>
+            )}
+          </div>
+          {cotizaciones.length === 0 ? (
+            <p className="text-sm text-veta">Todavía no hay cotización.</p>
+          ) : (
+            <ul className="divide-y divide-linea">
+              {cotizaciones.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/cotizaciones/${c.id}`} className="flex items-center gap-3 py-2.5 hover:text-pacific">
+                    <span className="font-medium tabular-nums">{folioDeCotizacion(p.numero, c)}</span>
+                    <span className="text-sm text-veta">{ESTADO_COT[c.estado]}</span>
+                    <span className="ml-auto tabular-nums">{formatoPesos(c.total_centavos ?? 0)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mt-3 grid gap-3 sm:grid-cols-2">
+          {["Contrato", "Pagos y evidencia"].map((t) => (
             <div key={t} className="rounded-xl border border-dashed border-linea p-4 text-sm text-veta">
               <p className="font-medium text-tinta">{t}</p>
               <p>Llega en las siguientes entregas.</p>

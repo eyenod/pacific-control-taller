@@ -7,7 +7,7 @@ export function Encabezado({ usuario }: { usuario: Usuario }) {
       <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3 sm:gap-4">
         <Link href="/" aria-label="Inicio">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/marca/pacific-logo-horizontal-rojo.svg" alt="Pacific Woodworks" className="h-6 w-auto sm:h-7" />
+          <img src="/marca/pacific-woodworks-rojo.svg" alt="Pacific Woodworks" className="h-6 w-auto sm:h-7" />
         </Link>
         <nav className="flex gap-1 text-sm">
           <Link href="/" className="rounded-md px-2 py-2 hover:bg-linea sm:px-3">Proyectos</Link>
