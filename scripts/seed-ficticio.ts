@@ -1,0 +1,72 @@
+/**
+ * Llena data/pacific.db con proyectos FICTICIOS para desarrollo y demos.
+ * Pasa por el mismo lector del maestro que los datos reales, así las demos prueban el importador.
+ */
+import { abrirBase } from "../src/lib/db/index.ts";
+import { leerHojaMaestro } from "../src/lib/importacion/maestro.ts";
+import { guardarImportacion } from "../src/lib/importacion/guardar.ts";
+import { asegurarUsuarios } from "../src/lib/sesion.ts";
+
+const NOMBRES = [
+  "Lucía Arena", "Marco Duna", "Sofía Brisa", "Tomás Coral", "Valeria Ola", "Iván Faro",
+  "Renata Palma", "Diego Marea", "Paula Concha", "Andrés Bahía", "Elena Velero", "Hugo Malecón",
+];
+const MUEBLES = [
+  "Cocina integral", "Clóset de 3 puertas", "Mesa de comedor de parota", "Credenza", "Puerta principal",
+  "Librero", "Cama con cabecera", "Vanity de baño", "Barra de cocina", "Repisas flotantes",
+];
+const MESES = ["Agosto", "Septiembre", "Octubre", "Noviembre"];
+
+const filas: unknown[][] = [
+  ["# CONTRATO", "NOMBRE", "FECHA DE COTIZACION", "DESCRIPCION", "FECHA DE ANTICIPO", "TOTAL A PAGAR",
+   "CANT. DE ANTICIPO", "FECHA DE ENTREGA ESTIMADA", "FECHA DE ENTREGA FINAL", "Comissiones", null],
+];
+const colores: Array<string | null> = [null];
+let folio = 9001; // rango que nunca usará Pacific
+let semilla = 7;
+const azar = (n: number) => ((semilla = (semilla * 9301 + 49297) % 233280), Math.floor((semilla / 233280) * n));
+
+MESES.forEach((mes, m) => {
+  filas.push([mes.toUpperCase()]);
+  colores.push(null);
+  for (let k = 0; k < 6; k++) {
+    const total = (25 + azar(300)) * 1000;
+    const dia = 1 + azar(27);
+    const mesNum = 8 + m;
+    const avance = m + azar(2); // los meses viejos van más avanzados
+    const anticipo = avance >= 1 ? Math.round(total * 0.6) : null;
+    const entregado = avance >= 3;
+    filas.push([
+      String(folio++),
+      NOMBRES[azar(NOMBRES.length)],
+      `${dia}/${mesNum}/2026`,
+      MUEBLES[azar(MUEBLES.length)],
+      anticipo ? `${Math.min(dia + 3, 28)}/${mesNum}/2026` : null,
+      total,
+      anticipo,
+      anticipo ? `${Math.min(dia + 3, 28)}/${Math.min(mesNum + 2, 12)}/2026` : null,
+      entregado ? `${Math.min(dia + 1, 28)}/${Math.min(mesNum + 2, 12)}/2026` : null,
+      entregado ? Math.round(total * 0.03) : null,
+      azar(10) === 0 ? "pausado por el cliente" : null,
+    ]);
+    colores.push(entregado ? "FFEA9999" : anticipo ? "FF00FF00" : null);
+  }
+});
+
+// Algunas mañas del Excel real, para que la demo muestre la pantalla de revisión.
+filas.push(
+  ["9010", "Clara Muelle", "2/11/2026", "Buró", null, "ver nota: falta medir", null, null, null, null, null],
+  ["924", "Nico Arrecife", "3 de nov", "Banca exterior", "5/11/2026", 18000, 25000, null, null, null, null],
+  ["9025", null, null, null, null, null, null, null, null, null, null],
+);
+colores.push("FFFF0000", null, null);
+
+const db = abrirBase();
+const resumen = guardarImportacion(db, [leerHojaMaestro(filas, "ficticio 2026", 2026, colores)]);
+// Usuarios de desarrollo. En el servidor real las claves vienen de variables de entorno.
+asegurarUsuarios(db, {
+  omar: process.env.PACIFIC_CLAVE_OMAR || "taller-demo",
+  leska: process.env.PACIFIC_CLAVE_LESKA || "taller-demo",
+});
+console.log(`Datos ficticios listos: ${resumen.proyectos} proyectos, ${resumen.clientes} clientes.`);
+console.log("Por etapa:", resumen.porEtapa);

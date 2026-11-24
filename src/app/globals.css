@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pacific: #bb1616;
+  --color-pacific-oscuro: #8f1010;
+  --color-papel: #f6f2ec;
+  --color-tinta: #1f1b17;
+  --color-veta: #7a6a58;
+  --color-linea: #e4dbcf;
+  --font-sans: "Alibaba Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+html {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pacific);
+  outline-offset: 2px;
+}
+
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }
