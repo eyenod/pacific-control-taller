@@ -4,6 +4,8 @@ import { requerirUsuario } from "@/lib/acceso";
 import { Encabezado } from "@/componentes/Encabezado";
 import { proveedor, redaccionesAprobadas } from "@/lib/contratos/documentos";
 import { aprobarClausula, guardarDatosPacific } from "@/app/contratos/acciones";
+import { guardarMetodoAccion } from "@/app/fichas/acciones";
+import { metodos } from "@/lib/fichas";
 
 export const dynamic = "force-dynamic";
 const caja = "w-full rounded-md border border-linea bg-white px-3 py-2.5 text-base disabled:bg-papel";
@@ -49,6 +51,24 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             </div>
           ))}
           <p className="text-xs text-veta">Recomendado: que el abogado las revise antes de aprobarlas.</p>
+        </section>
+        <section id="metodos" className="mt-6 space-y-3 rounded-xl border border-linea bg-white p-4">
+          <h2 className="font-medium">Métodos de construcción (fichas técnicas)</h2>
+          <p className="text-sm text-veta">Cada ficha elige uno de estos métodos. Un paso por renglón.</p>
+          {[...metodos(db), null].map((m) => (
+            <details key={m?.id ?? "nuevo"} open={!m && metodos(db).length === 0} className="rounded-lg border border-linea p-3">
+              <summary className="cursor-pointer font-medium">{m ? m.nombre : "+ Agregar método"}</summary>
+              <form action={guardarMetodoAccion} className="mt-3 space-y-2">
+                {m && <input type="hidden" name="id" value={m.id} />}
+                <input name="nombre" defaultValue={m?.nombre} placeholder="Nombre del método" disabled={!esOmar} className={caja} required />
+                <textarea name="pasos" defaultValue={m?.pasos} placeholder={"Cortar piezas\nArmar caja\nLijar y sellar"} disabled={!esOmar} className={`${caja} min-h-28`} />
+                <input name="materiales" defaultValue={m?.materiales} placeholder="Materiales" disabled={!esOmar} className={caja} />
+                <input name="herrajes" defaultValue={m?.herrajes} placeholder="Herrajes" disabled={!esOmar} className={caja} />
+                <input name="acabado" defaultValue={m?.acabado} placeholder="Acabado" disabled={!esOmar} className={caja} />
+                {esOmar && <button className="rounded-md bg-tinta px-4 py-2 text-sm text-white">Guardar método</button>}
+              </form>
+            </details>
+          ))}
         </section>
         <p className="mt-6 text-sm"><Link href="/" className="text-veta underline">Volver a proyectos</Link></p>
       </main>

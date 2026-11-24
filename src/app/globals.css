@@ -36,3 +36,16 @@ html {
   size: letter;
   margin: 15mm 0;
 }
+
+/* Propuesta: hojas carta en horizontal, una por página. */
+.hoja-horizontal {
+  page: horizontal;
+  break-after: page;
+}
+.hoja-horizontal:last-child {
+  break-after: auto;
+}
+@page horizontal {
+  size: letter landscape;
+  margin: 0;
+}

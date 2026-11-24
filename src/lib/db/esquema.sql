@@ -139,3 +139,15 @@ CREATE TABLE IF NOT EXISTS avisos_importacion (
   detalle         TEXT NOT NULL,
   creado_en       TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Catálogo de métodos de construcción para las fichas técnicas (los dicta Omar).
+CREATE TABLE IF NOT EXISTS metodos (
+  id            INTEGER PRIMARY KEY,
+  nombre        TEXT NOT NULL,
+  pasos         TEXT NOT NULL DEFAULT '',          -- un paso por renglón
+  materiales    TEXT NOT NULL DEFAULT '',
+  herrajes      TEXT NOT NULL DEFAULT '',
+  acabado       TEXT NOT NULL DEFAULT '',
+  activo        INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);

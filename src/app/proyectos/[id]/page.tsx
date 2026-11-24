@@ -9,6 +9,10 @@ import { fechaLarga } from "@/lib/fechas";
 import { cotizacionesDe, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { abrirCotizacion } from "@/app/cotizaciones/acciones";
 import { abrirContrato } from "@/app/contratos/acciones";
+import { abrirPropuesta } from "@/app/propuestas/acciones";
+import { propuestaDe } from "@/lib/propuesta";
+import { abrirFicha } from "@/app/fichas/acciones";
+import { fichaDe } from "@/lib/fichas";
 import { contratosDe, folioDeContrato } from "@/lib/contratos/documentos";
 import { CONCEPTOS, estadoDeCuenta } from "@/lib/pagos/pagos";
 import { estadoCierre, evidenciasDe } from "@/lib/evidencia";
@@ -147,6 +151,23 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
             </ul>
           )}
         </section>
+
+        {p.importado === 0 && (
+          <section className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-linea bg-white p-4">
+            <div>
+              <h2 className="font-medium">Propuesta y ficha técnica</h2>
+              <p className="text-sm text-veta">{propuestaDe(db, p.id) ? "Lámina por mueble e inversión del proyecto." : "Concept board con la inversión calculada."}</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <form action={abrirPropuesta.bind(null, p.id)}>
+                <button className="rounded-md border border-tinta px-3 py-2 text-sm hover:bg-tinta hover:text-white">{propuestaDe(db, p.id) ? "Propuesta" : "Hacer propuesta"}</button>
+              </form>
+              <form action={abrirFicha.bind(null, p.id)}>
+                <button className="rounded-md border border-linea px-3 py-2 text-sm hover:border-tinta">{fichaDe(db, p.id) ? "Ficha técnica" : "Hacer ficha"}</button>
+              </form>
+            </div>
+          </section>
+        )}
 
         <section className="mt-3 rounded-xl border border-linea bg-white p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
