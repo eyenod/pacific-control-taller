@@ -10,6 +10,7 @@ import { cotizacionesDe, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { abrirCotizacion } from "@/app/cotizaciones/acciones";
 import { abrirContrato } from "@/app/contratos/acciones";
 import { contratosDe, folioDeContrato } from "@/lib/contratos/documentos";
+import { CONCEPTOS, estadoDeCuenta } from "@/lib/pagos/pagos";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
 
   const cotizaciones = cotizacionesDe(db, p.id);
   const contratos = contratosDe(db, p.id);
+  const cuenta = estadoDeCuenta(db, p.id);
   const partidas = db.prepare("SELECT indice FROM partidas WHERE proyecto_id = ? ORDER BY indice").all(p.id) as Array<{ indice: number }>;
   const avisos = db.prepare(`SELECT fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
     .all(p.numero, p.hoja_origen) as Array<{ fila: number | null; tipo: string; detalle: string }>;
@@ -154,13 +156,46 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
           )}
         </section>
 
-        <section className="mt-3 grid gap-3">
-          {["Pagos y evidencia"].map((t) => (
-            <div key={t} className="rounded-xl border border-dashed border-linea p-4 text-sm text-veta">
-              <p className="font-medium text-tinta">{t}</p>
-              <p>Llega en las siguientes entregas.</p>
-            </div>
-          ))}
+        <section className="mt-3 rounded-xl border border-linea bg-white p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="font-medium">Pagos</h2>
+            {cuenta && cuenta.saldo > 0 && (
+              <Link href={`/proyectos/${p.id}/pago`} className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">Registrar pago</Link>
+            )}
+          </div>
+          {!cuenta ? (
+            <p className="text-sm text-veta">Se registran cuando Omar aprueba el contrato.</p>
+          ) : (
+            <>
+              <div className="mb-3 grid grid-cols-3 gap-2 text-center text-sm">
+                <div className="rounded-lg bg-papel p-2"><p className="text-veta">Total</p><p className="font-semibold tabular-nums">{formatoPesos(cuenta.total)}</p></div>
+                <div className="rounded-lg bg-papel p-2"><p className="text-veta">Pagado</p><p className="font-semibold tabular-nums">{formatoPesos(cuenta.pagado)}</p></div>
+                <div className={`rounded-lg p-2 ${cuenta.saldo === 0 ? "bg-emerald-50" : "bg-amber-50"}`}><p className="text-veta">Saldo</p><p className="font-semibold tabular-nums">{cuenta.saldo === 0 ? "Liquidado" : formatoPesos(cuenta.saldo)}</p></div>
+              </div>
+              {cuenta.registrados.length === 0 ? (
+                <p className="text-sm text-veta">Sin pagos todavía. Esquema: {cuenta.programados.map((x) => `${x.pct}%`).join(" / ")}{cuenta.apartado ? " (con apartado)" : ""}.</p>
+              ) : (
+                <ul className="divide-y divide-linea text-sm">
+                  {cuenta.registrados.map((r) => (
+                    <li key={r.id} className="flex items-center gap-3 py-2">
+                      <a href={`/archivos/${r.comprobante}`} target="_blank" rel="noreferrer" className="shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/archivos/${r.comprobante}`} alt="Comprobante" className="h-10 w-10 rounded border border-linea object-cover" />
+                      </a>
+                      <span className="flex-1">{CONCEPTOS[r.concepto]}<span className="block text-xs text-veta">{fechaLarga(r.fecha)}</span></span>
+                      <span className="tabular-nums">{formatoPesos(r.monto_centavos)}</span>
+                      {r.recibo_documento_id && <Link href={`/recibos/${r.recibo_documento_id}`} className="text-pacific underline">Recibo</Link>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </section>
+
+        <section className="mt-3 rounded-xl border border-dashed border-linea p-4 text-sm text-veta">
+          <p className="font-medium text-tinta">Evidencia (terminado e instalado)</p>
+          <p>Llega en la siguiente entrega.</p>
         </section>
 
         {otros.length > 0 && (
