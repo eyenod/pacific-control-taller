@@ -75,3 +75,8 @@ export function compararFechas(a: Fecha, b: Fecha): number {
 export function diasEntre(desde: Fecha, hasta: Fecha): number {
   return Math.round((aUTC(hasta).getTime() - aUTC(desde).getTime()) / 86_400_000);
 }
+
+/** Fecha de hoy en la zona del taller (Bahía de Banderas), no en la del servidor. */
+export function hoyEnTaller(ahora = new Date()): Fecha {
+  return ahora.toLocaleDateString("en-CA", { timeZone: "America/Bahia_Banderas" });
+}

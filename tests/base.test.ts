@@ -127,3 +127,10 @@ describe("lectura de textos del histórico", () => {
     expect(mismoCliente("Rocio", "Omar Avalos")).toBe(false);
   });
 });
+
+import { hoyEnTaller } from "@/lib/fechas";
+describe("hora del taller", () => {
+  it("a las 7 pm del 23 de noviembre en Vallarta sigue siendo 23, aunque en UTC ya sea 24", () => {
+    expect(hoyEnTaller(new Date("2026-11-24T01:10:00Z"))).toBe("2026-11-23");
+  });
+});

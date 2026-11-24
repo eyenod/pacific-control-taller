@@ -5,9 +5,10 @@ import { requerirUsuario } from "@/lib/acceso";
 import { documento, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { calcularCotizacion } from "@/lib/cotizacion/motor";
 import { formatoPesos } from "@/lib/dinero";
-import { fechaLarga, sumarDias } from "@/lib/fechas";
+import { fechaLarga, hoyEnTaller, sumarDias } from "@/lib/fechas";
 import { montoEnLetra } from "@/lib/letra";
 import { BotonImprimir } from "@/componentes/BotonImprimir";
+import { HojaDocumento } from "@/componentes/HojaDocumento";
 
 export const dynamic = "force-dynamic";
 
@@ -29,21 +30,18 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
     .get(d.proyecto_id) as { numero: number; descripcion: string; cliente: string | null; telefono: string | null };
   const r = calcularCotizacion(d.datos);
   const aprobada = d.estado === "aprobado";
-  const fecha = (d.aprobado_en ?? new Date().toISOString()).slice(0, 10);
+  const fecha = d.aprobado_en ? d.aprobado_en.slice(0, 10) : hoyEnTaller();
   const conceptoSinIva = r.subtotal;
 
   return (
     <div className="min-h-dvh bg-stone-200 py-6 print:bg-white print:py-0">
-      <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center gap-3 px-4 print:hidden">
+      <div className="mx-auto mb-4 flex max-w-[216mm] flex-wrap items-center gap-3 px-4 print:hidden">
         <Link href={`/cotizaciones/${d.id}`} className="text-sm text-veta hover:text-tinta">← Volver</Link>
         <Link href={desglose ? "?" : "?desglose=1"} className="text-sm underline">{desglose ? "Ocultar desglose interno" : "Ver desglose interno"}</Link>
         <BotonImprimir />
       </div>
 
-      <article className="relative mx-auto min-h-[297mm] max-w-[210mm] bg-white px-[18mm] py-[16mm] text-[11pt] leading-relaxed shadow-sm print:shadow-none">
-        {!aprobada && (
-          <p className="absolute inset-x-0 top-[40%] -rotate-12 text-center text-6xl font-semibold text-pacific/15 select-none">BORRADOR · SIN APROBAR</p>
-        )}
+      <HojaDocumento borrador={!aprobada}>
         <header className="flex items-start justify-between border-b-2 border-pacific pb-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/pacific-woodworks-rojo.svg" alt="Pacific Woodworks" className="h-12" />
@@ -112,10 +110,10 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
           </div>
         </section>
 
-        <footer className="absolute inset-x-[18mm] bottom-[14mm] border-t border-linea pt-3 text-xs text-veta">
+        <footer className="mt-16 border-t border-linea pt-3 text-xs text-veta">
           Pacific Woodworks · Mobiliario a medida
         </footer>
-      </article>
+      </HojaDocumento>
     </div>
   );
 }
