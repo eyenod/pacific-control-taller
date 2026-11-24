@@ -27,3 +27,12 @@ html {
   size: letter;
   margin: 0;
 }
+
+/* Documentos de varias hojas: margen arriba y abajo en cada página impresa. */
+.hoja-continua {
+  page: continua;
+}
+@page continua {
+  size: letter;
+  margin: 15mm 0;
+}

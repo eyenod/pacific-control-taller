@@ -7,6 +7,7 @@ import { leerHojaMaestro } from "../src/lib/importacion/maestro.ts";
 import { guardarImportacion } from "../src/lib/importacion/guardar.ts";
 import { asegurarUsuarios, type Usuario } from "../src/lib/sesion.ts";
 import { abrirBorrador, aprobar, crearProyecto, documento, enviarARevision, guardarBorrador } from "../src/lib/cotizacion/documentos.ts";
+import { abrirBorradorContrato, contrato, guardarContrato, guardarProveedor } from "../src/lib/contratos/documentos.ts";
 
 const NOMBRES = [
   "Lucía Arena", "Marco Duna", "Sofía Brisa", "Tomás Coral", "Valeria Ola", "Iván Faro",
@@ -91,3 +92,11 @@ function ejemplo(cliente: string, mueble: string, materiales: Array<[string, num
 ejemplo("Mónica Atardecer", "Credenza de parota 160 cm", [["Triplay de parota 18 mm", 3, 1850], ["Parota sólida (pie tablón)", 22, 145], ["Correderas de cierre lento", 4, 390], ["Laca mate", 2.5, 620]], 9500, omar);
 ejemplo("Rafael Estero", "Clóset con puertas corredizas", [["Triplay de pino 18 mm", 6, 980], ["Riel y herrajes corredizos", 2, 1450], ["Jaladeras", 4, 180]], 12000, leska);
 console.log("Cotizaciones de ejemplo: 1 aprobada, 1 esperando a Omar.");
+
+// Datos de Pacific FICTICIOS para desarrollo (los reales los captura Omar en Configuración).
+guardarProveedor(db, { representante: "Representante Ficticio", rfc: "XAXX010101000", domicilio: "Av. Ejemplo 100, Col. Centro, Puerto Vallarta, Jalisco", telefono: "322 000 0000", correo: "demo@ejemplo.com" }, omar);
+// Contrato en borrador sobre la cotización aprobada de la credenza.
+const credenza = db.prepare("SELECT id FROM proyectos WHERE descripcion LIKE 'Credenza de parota%'").get() as { id: number };
+const cid = abrirBorradorContrato(db, credenza.id, leska);
+guardarContrato(db, cid, contrato(db, cid)!.datos, "Calle Ficticia 45, Col. Demo, Puerto Vallarta, Jalisco", leska);
+console.log("Contrato de ejemplo en borrador.");

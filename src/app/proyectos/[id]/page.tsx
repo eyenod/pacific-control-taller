@@ -8,6 +8,8 @@ import { formatoPesos, porcentajeDe } from "@/lib/dinero";
 import { fechaLarga } from "@/lib/fechas";
 import { cotizacionesDe, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { abrirCotizacion } from "@/app/cotizaciones/acciones";
+import { abrirContrato } from "@/app/contratos/acciones";
+import { contratosDe, folioDeContrato } from "@/lib/contratos/documentos";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +35,10 @@ const ESTADO_COT: Record<string, string> = {
 
 const fecha = (f: string | null) => (f ? fechaLarga(f) : <span className="text-veta">Sin fecha</span>);
 
-export default async function FichaProyecto({ params }: { params: Promise<{ id: string }> }) {
+export default async function FichaProyecto({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const usuario = await requerirUsuario();
   const { id } = await params;
+  const { error } = await searchParams;
   const db = base();
   const p = db.prepare(`
       SELECT p.*, c.nombre AS cliente FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.id = ?`)
@@ -43,6 +46,7 @@ export default async function FichaProyecto({ params }: { params: Promise<{ id: 
   if (!p) notFound();
 
   const cotizaciones = cotizacionesDe(db, p.id);
+  const contratos = contratosDe(db, p.id);
   const partidas = db.prepare("SELECT indice FROM partidas WHERE proyecto_id = ? ORDER BY indice").all(p.id) as Array<{ indice: number }>;
   const avisos = db.prepare(`SELECT fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
     .all(p.numero, p.hoja_origen) as Array<{ fila: number | null; tipo: string; detalle: string }>;
@@ -65,6 +69,7 @@ export default async function FichaProyecto({ params }: { params: Promise<{ id: 
           <span className={`rounded-full px-3 py-1 text-sm ${ETAPAS[p.etapa]?.clase ?? ""}`}>{ETAPAS[p.etapa]?.nombre ?? p.etapa}</span>
         </div>
 
+        {error && <p role="alert" className="mt-4 rounded-lg border border-pacific/30 bg-red-50 p-3 text-sm text-pacific-oscuro">{error}</p>}
         {avisos.length > 0 && (
           <section className="mt-6 rounded-xl border border-pacific/30 bg-red-50/60 p-4">
             <h2 className="mb-2 font-medium text-pacific-oscuro">Para revisar ({avisos.length})</h2>
@@ -121,8 +126,36 @@ export default async function FichaProyecto({ params }: { params: Promise<{ id: 
           )}
         </section>
 
-        <section className="mt-3 grid gap-3 sm:grid-cols-2">
-          {["Contrato", "Pagos y evidencia"].map((t) => (
+        <section className="mt-3 rounded-xl border border-linea bg-white p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="font-medium">Contrato</h2>
+            {cotizaciones.some((c) => c.estado === "aprobado" && c.es_final) && !contratos.some((c) => c.estado === "borrador" || c.estado === "en_revision") && (
+              <form action={abrirContrato.bind(null, p.id)}>
+                <button className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">
+                  {contratos.length ? "Nueva versión" : "Hacer contrato"}
+                </button>
+              </form>
+            )}
+          </div>
+          {contratos.length === 0 ? (
+            <p className="text-sm text-veta">{cotizaciones.some((c) => c.estado === "aprobado") ? "Todavía no hay contrato." : "Se hace cuando Omar aprueba la cotización."}</p>
+          ) : (
+            <ul className="divide-y divide-linea">
+              {contratos.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/contratos/${c.id}`} className="flex items-center gap-3 py-2.5 hover:text-pacific">
+                    <span className="font-medium tabular-nums">{folioDeContrato(p.numero, c)}</span>
+                    <span className="text-sm text-veta">{ESTADO_COT[c.estado]}</span>
+                    <span className="ml-auto tabular-nums">{formatoPesos(c.total_centavos ?? 0)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mt-3 grid gap-3">
+          {["Pagos y evidencia"].map((t) => (
             <div key={t} className="rounded-xl border border-dashed border-linea p-4 text-sm text-veta">
               <p className="font-medium text-tinta">{t}</p>
               <p>Llega en las siguientes entregas.</p>

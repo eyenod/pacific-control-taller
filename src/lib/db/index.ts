@@ -26,6 +26,16 @@ export const PARAMETROS_INICIALES: Array<[string, string, string]> = [
   ["horas_mediano", "30,20", "Armado y pintura de un trabajo mediano (Omar, 23 nov)"],
   ["horas_grande", "66,44", "Armado y pintura de un trabajo grande (provisional)"],
   ["fotos_minimas_cierre", "5", "Fotos mínimas para cerrar un proyecto"],
+  ["redaccion_tres_pagos_aprobada", "0", "Omar aprobó la cláusula de tres pagos (1 = sí)"],
+  ["redaccion_apartado_aprobada", "0", "Omar aprobó la cláusula de apartado de fecha (1 = sí)"],
+  // Datos de Pacific en los contratos. RFC y domicilio se capturan en Configuración (no van en el código).
+  ["proveedor_nombre", "Pacific WoodWorks", "Nombre comercial en contratos"],
+  ["proveedor_ciudad", "Puerto Vallarta, Jalisco", "Ciudad de firma y jurisdicción"],
+  ["proveedor_representante", "", "Quien firma por Pacific"],
+  ["proveedor_rfc", "", "RFC de Pacific"],
+  ["proveedor_domicilio", "", "Domicilio de Pacific"],
+  ["proveedor_telefono", "", "Teléfono de Pacific"],
+  ["proveedor_correo", "", "Correo de Pacific"],
 ];
 
 let instancia: DatabaseSync | null = null;

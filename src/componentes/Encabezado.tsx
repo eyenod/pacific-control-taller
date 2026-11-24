@@ -12,6 +12,7 @@ export function Encabezado({ usuario }: { usuario: Usuario }) {
         <nav className="flex gap-1 text-sm">
           <Link href="/" className="rounded-md px-2 py-2 hover:bg-linea sm:px-3">Proyectos</Link>
           <Link href="/importacion" className="rounded-md px-2 py-2 hover:bg-linea sm:px-3"><span className="sm:hidden">Revisión</span><span className="hidden sm:inline">Revisión del histórico</span></Link>
+          <Link href="/configuracion" className="hidden rounded-md px-3 py-2 hover:bg-linea sm:inline">Configuración</Link>
         </nav>
         <form action="/salir" method="post" className="ml-auto flex items-center gap-3 text-sm">
           <span className="hidden text-veta sm:inline">{usuario.nombre}</span>
