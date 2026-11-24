@@ -209,3 +209,27 @@ WhatsApp y Google Calendar detrás de adaptadores simulados hasta tener accesos.
   maestro 2026 (rojo, rosa claro, durazno, naranja).
 - Eduardo: crear repo privado en GitHub; firma de Omar como imagen (30 nov);
   liquidación de los $5,000; quién recibe la comisión de 3%.
+
+## Estado al 24 nov 2026 (adelantado: todo el mes 1 construido con datos ficticios)
+
+Hecho y probado (85 pruebas automáticas + recorridos en navegador):
+- Base, folios, importador del maestro (colores según Omar), revisión del histórico.
+- Cotización con aprobación de Omar, versiones, documento con marca de agua. El motor reproduce
+  al centavo 91 de 91 variantes de las 86 hojas históricas; señala 21 hojas con renglones que no
+  cuadran y 32 con IVA en 0.
+- Contrato en tres pasos con candados, cláusulas nuevas como propuesta, firma automática.
+- Pagos con foto obligatoria y lectura del monto; recibos; estado de cuenta.
+- Prospectos y tablero "Para hoy" (aviso a 15 min hábiles, seguimientos 1/4/11/30, anticipos,
+  entregas, evidencia); mensajes listos para WhatsApp sin envío automático.
+- Evidencia y cierre (5 fotos, comisión 3 %), pausar/cancelar solo Omar.
+- Semáforo con calendario semana/mes/año e imagen para el pintarrón.
+- Propuesta (concept board) e "Inversión del proyecto"; fichas técnicas con catálogo de métodos.
+- Respaldo diario verificado, copia al Drive (probada a carpeta local), reporte del mes, DESPLIEGUE.md.
+
+Bloqueado por terceros:
+- Omar: lista de precios; métodos para fichas (los captura él en Configuración); sus datos para
+  contrato (representante, RFC, domicilio); aprobar o corregir las cláusulas de tres pagos y apartado
+  (idealmente con el abogado); confirmar qué proyectos están hoy en taller y su tamaño (el Excel
+  solo trae 3 en cola); si el cliente ve el desglose de materiales; VPS y dominio; acceso a Meta.
+- Eduardo: repo en GitHub; proyecto de Google Cloud (gratis) para conectar el Drive; quién recibe
+  la comisión de 3 %; prueba con Leska en un proyecto real.
