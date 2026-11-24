@@ -11,6 +11,10 @@ import { abrirCotizacion } from "@/app/cotizaciones/acciones";
 import { abrirContrato } from "@/app/contratos/acciones";
 import { contratosDe, folioDeContrato } from "@/lib/contratos/documentos";
 import { CONCEPTOS, estadoDeCuenta } from "@/lib/pagos/pagos";
+import { estadoCierre, evidenciasDe } from "@/lib/evidencia";
+import { SeccionEntrega } from "@/componentes/SeccionEntrega";
+import { SeccionSeguimiento, type DatosSeguimiento } from "@/componentes/SeccionSeguimiento";
+import { fotosEspacio } from "@/lib/prospectos";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +40,10 @@ const ESTADO_COT: Record<string, string> = {
 
 const fecha = (f: string | null) => (f ? fechaLarga(f) : <span className="text-veta">Sin fecha</span>);
 
-export default async function FichaProyecto({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function FichaProyecto({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; aviso?: string }> }) {
   const usuario = await requerirUsuario();
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, aviso } = await searchParams;
   const db = base();
   const p = db.prepare(`
       SELECT p.*, c.nombre AS cliente FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.id = ?`)
@@ -49,6 +53,18 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
   const cotizaciones = cotizacionesDe(db, p.id);
   const contratos = contratosDe(db, p.id);
   const cuenta = estadoDeCuenta(db, p.id);
+  const seguimiento = p.importado === 0 && ["prospecto", "cotizado", "apartado", "contratado"].includes(p.etapa)
+    ? (() => {
+        const f = db.prepare(`SELECT p.id, c.nombre AS cliente, c.telefono, p.descripcion, p.origen, p.contactado_en, p.siguiente_paso,
+                                     p.siguiente_fecha, p.responsable_id, coalesce(c.no_contactar, 0) AS no_contactar
+                              FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.id = ?`).get(p.id) as unknown as DatosSeguimiento;
+        const aprueba = p.cliente_id
+          ? (db.prepare("SELECT nombre, telefono FROM contactos WHERE cliente_id = ? AND papel IN ('aprueba', 'ambos') ORDER BY id DESC LIMIT 1").get(p.cliente_id) as { nombre: string; telefono: string | null } | undefined)
+          : undefined;
+        return { ...f, cliente: f.cliente ?? "", aprueba: aprueba ?? null };
+      })()
+    : null;
+  const usuarios = db.prepare("SELECT id, nombre FROM usuarios WHERE activo = 1 ORDER BY id").all() as Array<{ id: number; nombre: string }>;
   const partidas = db.prepare("SELECT indice FROM partidas WHERE proyecto_id = ? ORDER BY indice").all(p.id) as Array<{ indice: number }>;
   const avisos = db.prepare(`SELECT fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
     .all(p.numero, p.hoja_origen) as Array<{ fila: number | null; tipo: string; detalle: string }>;
@@ -71,6 +87,7 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
           <span className={`rounded-full px-3 py-1 text-sm ${ETAPAS[p.etapa]?.clase ?? ""}`}>{ETAPAS[p.etapa]?.nombre ?? p.etapa}</span>
         </div>
 
+        {aviso && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{aviso}</p>}
         {error && <p role="alert" className="mt-4 rounded-lg border border-pacific/30 bg-red-50 p-3 text-sm text-pacific-oscuro">{error}</p>}
         {avisos.length > 0 && (
           <section className="mt-6 rounded-xl border border-pacific/30 bg-red-50/60 p-4">
@@ -81,10 +98,12 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
           </section>
         )}
 
+        {seguimiento && <SeccionSeguimiento d={seguimiento} fotos={fotosEspacio(db, p.id)} usuarios={usuarios} />}
+
         <dl className="mt-6 rounded-xl border border-linea bg-white px-4">
           <Dato etiqueta="Total">{p.total_centavos != null ? <span className="text-lg font-semibold tabular-nums">{formatoPesos(p.total_centavos)}</span> : <span className="text-veta">Sin total</span>}</Dato>
           <Dato etiqueta="Partidas">{partidas.map((x) => (x.indice === 1 ? `${p.numero}` : `${p.numero}-${x.indice}`)).join(", ")}</Dato>
-          <Dato etiqueta="Cotización">{fecha(p.fecha_cotizacion)}</Dato>
+          <Dato etiqueta="Solicitud">{fecha(p.fecha_cotizacion)}</Dato>
           <Dato etiqueta="Anticipo">{fecha(p.fecha_anticipo)}</Dato>
           <Dato etiqueta="Entrega estimada">{fecha(p.entrega_estimada)}</Dato>
           <Dato etiqueta="Entrega final">{fecha(p.entrega_real)}</Dato>
@@ -105,7 +124,8 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
             <h2 className="font-medium">Cotizaciones</h2>
             {!cotizaciones.some((c) => c.estado === "borrador" || c.estado === "en_revision") && (
               <form action={abrirCotizacion.bind(null, p.id)}>
-                <button className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">
+                <button disabled={p.importado === 0 && fotosEspacio(db, p.id).length < 2} title="Primero sube dos fotos del espacio"
+                  className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro disabled:opacity-40">
                   {cotizaciones.length ? "Nueva versión" : "Hacer cotización"}
                 </button>
               </form>
@@ -193,10 +213,9 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
           )}
         </section>
 
-        <section className="mt-3 rounded-xl border border-dashed border-linea p-4 text-sm text-veta">
-          <p className="font-medium text-tinta">Evidencia (terminado e instalado)</p>
-          <p>Llega en la siguiente entrega.</p>
-        </section>
+        {p.importado === 0 && (
+          <SeccionEntrega proyectoId={p.id} estado={estadoCierre(db, p.id)} evidencias={evidenciasDe(db, p.id)} esOmar={usuario.rol === "dueno"} />
+        )}
 
         {otros.length > 0 && (
           <section className="mt-8">

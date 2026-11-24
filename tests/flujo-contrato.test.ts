@@ -6,6 +6,9 @@ import {
   guardarContrato, guardarProveedor, proveedor, revisar,
 } from "@/lib/contratos/documentos";
 import type { Usuario } from "@/lib/sesion";
+import { agregarFotosEspacio } from "@/lib/prospectos";
+const fotos = (db: Parameters<typeof agregarFotosEspacio>[0], id: number) =>
+  agregarFotosEspacio(db, id, ["espacio-1.jpg", "espacio-2.jpg"], { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" });
 import { entregaCalculada } from "@/lib/contratos/redaccion";
 
 const omar: Usuario = { id: 1, usuario: "omar", nombre: "Omar", rol: "dueno" };
@@ -14,7 +17,7 @@ const leska: Usuario = { id: 2, usuario: "leska", nombre: "Leska", rol: "adminis
 function preparar() {
   const db = abrirBase(":memory:");
   db.exec("INSERT INTO usuarios (id, usuario, nombre, rol, clave_hash) VALUES (1,'omar','Omar','dueno','x'), (2,'leska','Leska','administracion','x')");
-  const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Cocina", tipo: "grande" }, leska);
+  const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Cocina", tipo: "grande" }, leska); fotos(db, pid);
   return { db, pid };
 }
 function cotizar(db: ReturnType<typeof abrirBase>, pid: number) {

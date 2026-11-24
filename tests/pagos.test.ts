@@ -5,6 +5,9 @@ import { abrirBorradorContrato, aprobarContrato, aprobarRedaccion, contrato, gua
 import { conceptoConPorcentaje, estadoDeCuenta, recibo, registrarPago, siguientePago } from "@/lib/pagos/pagos";
 import { elegirMonto, extraerMontos } from "@/lib/pagos/lectura";
 import type { Usuario } from "@/lib/sesion";
+import { agregarFotosEspacio } from "@/lib/prospectos";
+const fotos = (db: Parameters<typeof agregarFotosEspacio>[0], id: number) =>
+  agregarFotosEspacio(db, id, ["espacio-1.jpg", "espacio-2.jpg"], { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" });
 
 const omar: Usuario = { id: 1, usuario: "omar", nombre: "Omar", rol: "dueno" };
 const leska: Usuario = { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" };
@@ -15,7 +18,7 @@ function proyectoContratado(cambios: Record<string, unknown> = {}) {
   guardarProveedor(db, { representante: "R", rfc: "XAXX010101000", domicilio: "D" }, omar);
   aprobarRedaccion(db, "apartado", omar);
   aprobarRedaccion(db, "tres_pagos", omar);
-  const pid = crearProyecto(db, { cliente: "Cliente", descripcion: "Cocina", tipo: "mediano" }, leska);
+  const pid = crearProyecto(db, { cliente: "Cliente", descripcion: "Cocina", tipo: "mediano" }, leska); fotos(db, pid);
   const cot = abrirBorrador(db, pid, leska);
   guardarBorrador(db, cot, { ...documento(db, cot)!.datos, consumiblesPct: 0, administrativosPct: 0, ivaPct: 0,
     materiales: [{ descripcion: "Todo", cantidad: 1, precioUnitario: 10000000 }] }, leska); // $100,000 exactos
@@ -32,7 +35,7 @@ describe("pagos y recibos", () => {
   it("sin foto no hay pago; sin contrato tampoco", () => {
     const { db, pid } = proyectoContratado();
     expect(() => registrarPago(db, { proyectoId: pid, monto: 6000000, fecha: "2026-11-24", forma: "transferencia", comprobante: "" }, leska)).toThrow(/foto/);
-    const otro = crearProyecto(db, { cliente: "X", descripcion: "Y" }, leska);
+    const otro = crearProyecto(db, { cliente: "X", descripcion: "Y" }, leska); fotos(db, otro);
     expect(() => registrarPago(db, { proyectoId: otro, monto: 1, fecha: "2026-11-24", forma: "efectivo", comprobante: "x.jpg" }, leska)).toThrow(/contrato/);
   });
 

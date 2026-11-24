@@ -54,8 +54,6 @@ CREATE TABLE IF NOT EXISTS proyectos (
   importado          INTEGER NOT NULL DEFAULT 0,
   folio_original     TEXT,
   hoja_origen        TEXT,
-  color_original     TEXT,                         -- color del renglón en el Excel (semáforo a mano)
-  notas_originales   TEXT,
   creado_en          TEXT NOT NULL DEFAULT (datetime('now'))
 );
 -- Los folios nuevos no se repiten; los importados pueden venir duplicados y quedan señalados.

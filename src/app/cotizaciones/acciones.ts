@@ -33,7 +33,12 @@ export async function nuevoProyecto(formulario: FormData) {
 
 export async function abrirCotizacion(proyectoId: number) {
   const u = await requerirUsuario();
-  const id = abrirBorrador(base(), proyectoId, u);
+  let id: number;
+  try {
+    id = abrirBorrador(base(), proyectoId, u);
+  } catch (e) {
+    conError(`/proyectos/${proyectoId}`, e);
+  }
   redirect(`/cotizaciones/${id}`);
 }
 

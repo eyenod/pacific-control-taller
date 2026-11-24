@@ -5,6 +5,9 @@ import {
   guardarBorrador, regresar,
 } from "@/lib/cotizacion/documentos";
 import type { Usuario } from "@/lib/sesion";
+import { agregarFotosEspacio } from "@/lib/prospectos";
+const fotos = (db: Parameters<typeof agregarFotosEspacio>[0], id: number) =>
+  agregarFotosEspacio(db, id, ["espacio-1.jpg", "espacio-2.jpg"], { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" });
 
 const omar: Usuario = { id: 1, usuario: "omar", nombre: "Omar", rol: "dueno" };
 const leska: Usuario = { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" };
@@ -26,7 +29,7 @@ describe("flujo de la cotización", () => {
 
   it("Leska captura y manda; solo Omar aprueba; lo aprobado queda congelado", () => {
     const db = preparar();
-    const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Credenza" }, leska);
+    const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Credenza" }, leska); fotos(db, pid);
     const id = abrirBorrador(db, pid, leska);
     const d = documento(db, id)!;
     expect(d.datos.ivaPct).toBe(16);
@@ -56,7 +59,7 @@ describe("flujo de la cotización", () => {
 
   it("una versión nueva copia la anterior y al aprobarse toma el lugar de la final", () => {
     const db = preparar();
-    const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Mesa" }, omar);
+    const pid = crearProyecto(db, { cliente: "Cliente Prueba", descripcion: "Mesa" }, omar); fotos(db, pid);
     const v1 = abrirBorrador(db, pid, omar);
     guardarBorrador(db, v1, { ...documento(db, v1)!.datos, materiales: [{ descripcion: "Parota", cantidad: 1, precioUnitario: 1000000 }] }, omar);
     aprobar(db, v1, omar);
@@ -71,7 +74,7 @@ describe("flujo de la cotización", () => {
 
   it("explica lo que falta en palabras sencillas", () => {
     const db = preparar();
-    const pid = crearProyecto(db, { cliente: "X", descripcion: "Y" }, omar);
+    const pid = crearProyecto(db, { cliente: "X", descripcion: "Y" }, omar); fotos(db, pid);
     const d = documento(db, abrirBorrador(db, pid, omar))!.datos;
     expect(faltantes({ ...d, materiales: [{ descripcion: "Bisagras", cantidad: 0, precioUnitario: 0 }] }))
       .toEqual(expect.arrayContaining(["Material 1: la cantidad debe ser mayor que cero.", "Material 1: falta el precio."]));

@@ -94,6 +94,8 @@ export function abrirBorrador(db: DatabaseSync, proyectoId: number, actor: Usuar
   const abierto = db.prepare("SELECT id FROM documentos WHERE proyecto_id = ? AND partida_indice = ? AND tipo = 'cotizacion' AND estado IN ('borrador', 'en_revision')")
     .get(proyectoId, partida) as { id: number } | undefined;
   if (abierto) return abierto.id;
+  const fotos = (db.prepare("SELECT count(*) AS n FROM evidencias WHERE proyecto_id = ? AND tipo = 'espacio' AND ruta IS NOT NULL").get(proyectoId) as { n: number }).n;
+  if (fotos < 2) throw new ErrorDeFlujo(`Sin dos fotos del espacio no se cotiza (hay ${fotos}). Súbelas en la ficha del proyecto.`);
   const ultima = leer(db.prepare("SELECT * FROM documentos WHERE proyecto_id = ? AND partida_indice = ? AND tipo = 'cotizacion' ORDER BY version DESC LIMIT 1")
     .get(proyectoId, partida) as Record<string, unknown> | undefined);
   const version = (ultima?.version ?? 0) + 1;

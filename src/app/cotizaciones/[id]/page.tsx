@@ -7,6 +7,7 @@ import { EditorCotizacion } from "@/componentes/EditorCotizacion";
 import { documento, faltantes, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { formatoPesos } from "@/lib/dinero";
 import { abrirCotizacion, aprobarCotizacion, guardar, mandarARevision, regresarCotizacion } from "../acciones";
+import { cotizacionEnviada } from "@/app/prospectos/acciones";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +62,17 @@ export default async function Cotizacion({ params, searchParams }: {
             <p className="text-sm text-veta">Total aprobado</p>
             <p className="text-3xl font-semibold tabular-nums">{formatoPesos(d.total_centavos ?? 0)}</p>
             <p className="mt-2 text-sm text-veta">{d.datos.materiales.length} materiales · plazo {d.datos.plazo}</p>
+            {d.estado === "enviado" && <p className="mt-1 text-sm text-emerald-800">Enviada al cliente. El tablero avisa los seguimientos del día 1, 4, 11 y 30.</p>}
+            {d.estado === "aprobado" && (
+              <p className="mt-3 rounded-md bg-papel p-3 text-sm">Para mandarla: abre “Ver documento”, guárdala en PDF y envíala por WhatsApp. Luego marca “Ya se la mandé” para que empiecen los seguimientos.</p>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href={`/cotizaciones/${d.id}/documento`} className="rounded-md bg-pacific px-4 py-2.5 font-medium text-white hover:bg-pacific-oscuro">Ver documento</Link>
+              {d.estado === "aprobado" && (
+                <form action={cotizacionEnviada.bind(null, d.id)}>
+                  <button className="rounded-md border border-emerald-700 px-4 py-2.5 font-medium text-emerald-800 hover:bg-emerald-700 hover:text-white">Ya se la mandé al cliente</button>
+                </form>
+              )}
               <form action={abrirCotizacion.bind(null, p.id)}>
                 <button className="rounded-md border border-tinta px-4 py-2.5 font-medium hover:bg-tinta hover:text-white">Hacer cambios (versión nueva)</button>
               </form>

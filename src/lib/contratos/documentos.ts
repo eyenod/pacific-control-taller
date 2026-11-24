@@ -94,7 +94,7 @@ export function partidasDisponibles(db: DatabaseSync, proyectoId: number) {
   const p = proyectoYCliente(db, proyectoId);
   const descripcion = db.prepare("SELECT descripcion FROM proyectos WHERE id = ?").get(proyectoId) as { descripcion: string };
   return cotizacionesDe(db, proyectoId)
-    .filter((c) => c.estado === "aprobado" && c.es_final)
+    .filter((c) => (c.estado === "aprobado" || c.estado === "enviado") && c.es_final)
     .map((c) => ({
       folioCotizacion: folioDeCotizacion(p.numero, c),
       titulo: (db.prepare("SELECT nombre FROM partidas WHERE proyecto_id = ? AND indice = ?").get(proyectoId, c.partida_indice) as { nombre: string } | undefined)?.nombre || descripcion.descripcion,

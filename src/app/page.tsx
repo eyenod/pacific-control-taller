@@ -5,6 +5,8 @@ import { Encabezado } from "@/componentes/Encabezado";
 import { ETAPAS } from "@/lib/etapas";
 import { formatoPesos } from "@/lib/dinero";
 import { normalizarNombre } from "@/lib/importacion/texto";
+import { pendientes } from "@/lib/tablero";
+import { Tablero } from "@/componentes/Tablero";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +22,9 @@ interface Fila {
   avisos: number;
 }
 
-export default async function Proyectos({ searchParams }: { searchParams: Promise<{ q?: string; etapa?: string }> }) {
+export default async function Proyectos({ searchParams }: { searchParams: Promise<{ q?: string; etapa?: string; ver?: string }> }) {
   const usuario = await requerirUsuario();
-  const { q = "", etapa = "" } = await searchParams;
+  const { q = "", etapa = "", ver = "" } = await searchParams;
   const db = base();
   const todas = db
     .prepare(`
@@ -34,11 +36,6 @@ export default async function Proyectos({ searchParams }: { searchParams: Promis
       ORDER BY p.numero DESC, p.id DESC`)
     .all() as unknown as Fila[];
 
-  const porAprobar = db.prepare(`
-      SELECT d.id, p.numero, c.nombre AS cliente, d.total_centavos FROM documentos d
-      JOIN proyectos p ON p.id = d.proyecto_id LEFT JOIN clientes c ON c.id = p.cliente_id
-      WHERE d.tipo = 'cotizacion' AND d.estado = 'en_revision' ORDER BY d.id`)
-    .all() as Array<{ id: number; numero: number; cliente: string | null; total_centavos: number | null }>;
   const busqueda = normalizarNombre(q);
   const coinciden = todas.filter((p) =>
     !busqueda ||
@@ -54,25 +51,12 @@ export default async function Proyectos({ searchParams }: { searchParams: Promis
     <>
       <Encabezado usuario={usuario} />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-6">
-        {porAprobar.length > 0 && (
-          <section className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
-            <h2 className="font-medium text-amber-950">
-              {usuario.rol === "dueno" ? "Esperan tu aprobación" : "Con Omar para aprobar"} ({porAprobar.length})
-            </h2>
-            <ul className="mt-1 text-sm">
-              {porAprobar.map((c) => (
-                <li key={c.id}><Link href={`/cotizaciones/${c.id}`} className="underline-offset-2 hover:underline">
-                  {c.numero} · {c.cliente ?? "Sin cliente"} · {formatoPesos(c.total_centavos ?? 0)}
-                </Link></li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <Tablero lista={pendientes(db)} ver={ver === "todos" ? "todos" : "mios"} nombre={usuario.nombre} />
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">Proyectos</h1>
           <div className="flex items-center gap-4">
             <p className="text-sm text-veta">{lista.length} de {todas.length}</p>
-            <Link href="/proyectos/nuevo" className="rounded-md bg-pacific px-4 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">+ Proyecto</Link>
+            <Link href="/proyectos/nuevo" className="rounded-md bg-pacific px-4 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">+ Cliente nuevo</Link>
           </div>
         </div>
 

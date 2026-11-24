@@ -50,11 +50,33 @@ export function abrirBase(ruta = rutaBase()): DatabaseSync {
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   const esquema = readFileSync(path.join(process.cwd(), "src", "lib", "db", "esquema.sql"), "utf8");
   db.exec(esquema);
+  migrar(db);
   const insertar = db.prepare(
     "INSERT OR IGNORE INTO parametros (clave, valor, descripcion) VALUES (?, ?, ?)",
   );
   for (const [clave, valor, descripcion] of PARAMETROS_INICIALES) insertar.run(clave, valor, descripcion);
   return db;
+}
+
+/**
+ * Columnas agregadas después de la primera versión. CREATE TABLE IF NOT EXISTS no toca tablas
+ * que ya existen, así que se agregan aquí para que una base vieja (la del servidor) se ponga al día.
+ */
+const COLUMNAS_NUEVAS: Array<[tabla: string, columna: string, definicion: string]> = [
+  ["proyectos", "color_original", "TEXT"],
+  ["proyectos", "notas_originales", "TEXT"],
+  ["proyectos", "siguiente_paso", "TEXT"],
+  ["proyectos", "siguiente_fecha", "TEXT"],
+  ["proyectos", "responsable_id", "INTEGER REFERENCES usuarios(id)"],
+  ["proyectos", "contactado_en", "TEXT"],
+  ["documentos", "enviado_en", "TEXT"],
+];
+
+function migrar(db: DatabaseSync) {
+  for (const [tabla, columna, definicion] of COLUMNAS_NUEVAS) {
+    const existe = (db.prepare(`PRAGMA table_info(${tabla})`).all() as Array<{ name: string }>).some((c) => c.name === columna);
+    if (!existe) db.exec(`ALTER TABLE ${tabla} ADD COLUMN ${columna} ${definicion}`);
+  }
 }
 
 /** Conexión compartida para la aplicación. */
