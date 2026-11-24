@@ -179,11 +179,33 @@ WhatsApp y Google Calendar detrás de adaptadores simulados hasta tener accesos.
   Manim, Three.js, Blender MCP. Remotion, HyperFrames y FFmpeg: fase 2 (campaña de video).
 - La interfaz no lleva animación decorativa: rápida, clara y primero teléfono.
 
+## Conexión con el Drive de Pacific (decidido 23 nov)
+
+- La app es la fuente oficial. El Drive recibe una copia automática y ordenada.
+- Carpeta nueva "Control del taller" en el Drive de Pacific, con una subcarpeta por folio
+  ("1169 Cliente"). Ahí van los PDF aprobados (cotización, contrato, recibos), las fotos de
+  comprobantes y las fotos y videos de terminado e instalado (videos: se suben al Drive y
+  la app guarda el enlace).
+- Respaldo diario de la base en esa misma carpeta (etapa de entrega).
+- No se tocan las carpetas que ya existen (EN PROCESO, PAUSADOS, TERMINADOS) ni el Excel
+  maestro: la app solo escribe en su carpeta.
+- Omar autoriza una sola vez desde la app: botón "Conectar Drive" en Configuración, entra
+  con la cuenta de Google dueña del Drive de Pacific y pulsa "Permitir" (no se comparte
+  nada con otro correo ni se dan contraseñas). Permiso mínimo "drive.file": la app solo ve
+  los archivos que ella misma crea; el resto del Drive le queda invisible. Requiere que la
+  app ya esté en el servidor con su dominio y un proyecto de Google Cloud (gratuito; lo
+  registra Eduardo con su OK). Mientras no autorice, la app guarda todo localmente y lo
+  sube después. No se usa cuenta de servicio: no tiene espacio en un Drive personal.
+- Calendario: los PDF y los comprobantes se suben desde la etapa de contratos y pagos;
+  el respaldo diario queda en la última semana.
+
 ## Pendientes de terceros
 
 - Omar: mandar la lista de precios actual (las siete preguntas ya están contestadas).
 - Omar: acceso WhatsApp Business/Meta por canal seguro (pedir 23 nov); 3 métodos para
   fichas (11 dic); VPS y dominio (11 dic); abogado revisa el machote; carpetas
-  EN PROCESO / PAUSADOS / TERMINADOS.
+  EN PROCESO / PAUSADOS / TERMINADOS; confirmar qué cuenta de Google es la dueña del Drive
+  de Pacific (con esa autoriza después, desde la app, la carpeta "Control del taller"); confirmar qué estado significa cada color del
+  maestro 2026 (rojo, rosa claro, durazno, naranja).
 - Eduardo: crear repo privado en GitHub; firma de Omar como imagen (30 nov);
   liquidación de los $5,000; quién recibe la comisión de 3%.
