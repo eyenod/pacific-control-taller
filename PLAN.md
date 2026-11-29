@@ -243,3 +243,6 @@ Bloqueado por terceros:
 - Datos de Pacific para contratos: Omar es el representante; RFC y domicilio según su constancia.
   El RFC que traían los contratos hechos a mano tiene un dígito cambiado (se corrige en Configuración).
 - Drive: aloha@artwardo.com tiene acceso de lector a la carpeta "pacific"; es suficiente (solo lectura).
+- Leska (29 nov): proyecto = varios muebles en bulto; un solo mueble va con desglose aunque pase
+  de $60,000. El desglose también sirve para comparar materiales: la cotización admite opciones
+  (A, B, C…) y se marca cuál eligió el cliente antes del contrato. El barniz de 0.5 L = galón × 0.5.

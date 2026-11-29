@@ -4,12 +4,13 @@
  * Para cambiar algo aprobado se abre una versión nueva.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { calcularCotizacion, type EntradaCotizacion } from "./motor.ts";
+import { calcularCotizacion } from "./motor.ts";
+import { entradaDeOpcion, nombresOpciones, tieneOpciones, totalVigente, type ConOpciones } from "./opciones.ts";
 import { parametro } from "../db/index.ts";
 import { siguienteFolio, textoDocumento } from "../folios.ts";
 import type { Usuario } from "../sesion.ts";
 
-export interface DatosCotizacion extends EntradaCotizacion {
+export interface DatosCotizacion extends ConOpciones {
   plazo: string;
   vigenciaDias: number;
   notas: string;
@@ -101,7 +102,7 @@ export function abrirBorrador(db: DatabaseSync, proyectoId: number, actor: Usuar
   const version = (ultima?.version ?? 0) + 1;
   const datos = ultima?.datos ?? datosIniciales(db);
   const id = Number(db.prepare("INSERT INTO documentos (proyecto_id, partida_indice, tipo, version, estado, datos_json, total_centavos, creado_por) VALUES (?, ?, 'cotizacion', ?, 'borrador', ?, ?, ?)")
-    .run(proyectoId, partida, version, JSON.stringify(datos), calcularCotizacion(datos).total, actor.id).lastInsertRowid);
+    .run(proyectoId, partida, version, JSON.stringify(datos), totalVigente(datos), actor.id).lastInsertRowid);
   bitacora(db, proyectoId, "cotizacion_abierta", `Versión ${version}`, actor);
   return id;
 }
@@ -113,22 +114,26 @@ export function guardarBorrador(db: DatabaseSync, id: number, datos: DatosCotiza
   // Si Leska cambia algo que ya estaba en revisión, regresa a borrador.
   const estado = d.estado === "en_revision" && actor.rol !== "dueno" ? "borrador" : d.estado;
   db.prepare("UPDATE documentos SET datos_json = ?, total_centavos = ?, estado = ? WHERE id = ?")
-    .run(JSON.stringify(datos), calcularCotizacion(datos).total, estado, id);
+    .run(JSON.stringify(datos), totalVigente(datos), estado, id);
 }
 
 /** Lo que impide aprobar. Vacío = se puede aprobar. */
 export function faltantes(datos: DatosCotizacion): string[] {
   const f: string[] = [];
-  const lineas = datos.materiales.filter((l) => l.descripcion.trim() || l.precioUnitario);
-  if (lineas.length === 0) f.push("Agrega al menos un material.");
-  lineas.forEach((l, i) => {
-    if (!l.descripcion.trim()) f.push(`Material ${i + 1}: falta la descripción.`);
-    if (!(l.cantidad > 0)) f.push(`Material ${i + 1}: la cantidad debe ser mayor que cero.`);
-    if (!(l.precioUnitario > 0)) f.push(`Material ${i + 1}: falta el precio.`);
+  const nombres = nombresOpciones(datos);
+  nombres.forEach((nombre, k) => {
+    const prefijo = tieneOpciones(datos) ? `${nombre}, material` : "Material";
+    const lineas = entradaDeOpcion(datos, k).materiales.filter((l) => l.descripcion.trim() || l.precioUnitario);
+    if (lineas.length === 0) f.push(tieneOpciones(datos) ? `${nombre}: agrega al menos un material.` : "Agrega al menos un material.");
+    lineas.forEach((l, i) => {
+      if (!l.descripcion.trim()) f.push(`${prefijo} ${i + 1}: falta la descripción.`);
+      if (!(l.cantidad > 0)) f.push(`${prefijo} ${i + 1}: la cantidad debe ser mayor que cero.`);
+      if (!(l.precioUnitario > 0)) f.push(`${prefijo} ${i + 1}: falta el precio.`);
+    });
+    const r = calcularCotizacion({ ...entradaDeOpcion(datos, k), materiales: lineas });
+    if (r.total <= 0) f.push(tieneOpciones(datos) ? `${nombre}: el total está en cero.` : "El total está en cero.");
+    f.push(...r.avisos);
   });
-  const r = calcularCotizacion({ ...datos, materiales: lineas });
-  if (r.total <= 0) f.push("El total está en cero.");
-  f.push(...r.avisos);
   if (!datos.plazo.trim()) f.push("Falta el plazo.");
   return f;
 }
@@ -149,8 +154,13 @@ export function aprobar(db: DatabaseSync, id: number, actor: Usuario) {
   const f = faltantes(d.datos);
   if (f.length) throw new ErrorDeFlujo(f.join(" "));
   // Se guarda solo lo capturado (sin renglones vacíos) para que el documento quede limpio.
-  const limpio = { ...d.datos, materiales: d.datos.materiales.filter((l) => l.descripcion.trim()) };
-  const total = calcularCotizacion(limpio).total;
+  const soloCapturados = (m: DatosCotizacion["materiales"]) => m.filter((l) => l.descripcion.trim());
+  const limpio: DatosCotizacion = {
+    ...d.datos,
+    materiales: soloCapturados(d.datos.materiales),
+    opciones: d.datos.opciones?.map((o) => ({ ...o, materiales: soloCapturados(o.materiales) })),
+  };
+  const total = totalVigente(limpio);
   db.exec("BEGIN");
   try {
     db.prepare("UPDATE documentos SET es_final = 0 WHERE proyecto_id = ? AND partida_indice = ? AND tipo = 'cotizacion'").run(d.proyecto_id, d.partida_indice);
@@ -173,4 +183,19 @@ export function regresar(db: DatabaseSync, id: number, comentario: string, actor
   if (!d || d.estado !== "en_revision") throw new ErrorDeFlujo("Esta cotización no está en revisión.");
   db.prepare("UPDATE documentos SET estado = 'borrador' WHERE id = ?").run(id);
   bitacora(db, d.proyecto_id, "cotizacion_regresada", comentario.trim() || "Sin comentario", actor);
+}
+
+/** El cliente eligió una de las opciones: ese total es el que cuenta para el proyecto y el contrato. */
+export function elegirOpcion(db: DatabaseSync, id: number, indice: number, actor: Usuario) {
+  const d = documento(db, id);
+  if (!d || (d.estado !== "aprobado" && d.estado !== "enviado")) throw new ErrorDeFlujo("Primero se aprueba la cotización.");
+  if (indice < 0 || indice >= nombresOpciones(d.datos).length) throw new ErrorDeFlujo("Esa opción no existe.");
+  const datos = { ...d.datos, opcionElegida: indice };
+  const total = totalVigente(datos);
+  db.prepare("UPDATE documentos SET datos_json = ?, total_centavos = ? WHERE id = ?").run(JSON.stringify(datos), total, id);
+  if (d.es_final) {
+    const suma = db.prepare("SELECT sum(total_centavos) AS t FROM documentos WHERE proyecto_id = ? AND tipo = 'cotizacion' AND es_final = 1").get(d.proyecto_id) as { t: number };
+    db.prepare("UPDATE proyectos SET total_centavos = ? WHERE id = ?").run(suma.t, d.proyecto_id);
+  }
+  bitacora(db, d.proyecto_id, "opcion_elegida", `${nombresOpciones(d.datos)[indice]} · ${total}`, actor);
 }

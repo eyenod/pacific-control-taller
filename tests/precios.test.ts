@@ -22,15 +22,16 @@ describe("lista de precios", () => {
       { categoria: "TRIPLAY", nombre: "TRIPLAY 6mm (madera a - madera b)", precio: 45000 },
       { categoria: "HERRAJES", nombre: "BISAGRA DE CAZOLETA", precio: 5800 },
       { categoria: "KIT BARNIZ", nombre: "GALON", precio: 172000 },
+      { categoria: "KIT BARNIZ", nombre: "0.5 LTS", precio: 86000 }, // galón × 0.5
     ]);
-    expect(r.avisos[0]).toMatch(/0\.5 LTS/);
+    expect(r.avisos).toEqual([]);
   });
 
   it("al reimportar reemplaza la lista; solo Omar edita", () => {
     const db = abrirBase(":memory:");
     importarLista(db, leerListaDePrecios(HOJA));
     importarLista(db, leerListaDePrecios(HOJA));
-    expect(listaDePrecios(db)).toHaveLength(4);
+    expect(listaDePrecios(db)).toHaveLength(5);
     expect(() => guardarPrecio(db, { categoria: "X", nombre: "Y", precio: 1 }, { id: 2, usuario: "leska", nombre: "Leska", rol: "administracion" })).toThrow(/Omar/);
   });
 });

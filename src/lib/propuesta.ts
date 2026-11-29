@@ -6,6 +6,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { calcularCotizacion, calcularInversion } from "./cotizacion/motor.ts";
+import { entradaDeOpcion } from "./cotizacion/opciones.ts";
 import { cotizacionesDe, ErrorDeFlujo, folioDeCotizacion } from "./cotizacion/documentos.ts";
 import { parametro } from "./db/index.ts";
 import type { Centavos } from "./dinero.ts";
@@ -45,7 +46,7 @@ export function crearPropuesta(db: DatabaseSync, proyectoId: number, actor: Usua
   const final = cotizacionesDe(db, proyectoId).find((c) => c.es_final && (c.estado === "aprobado" || c.estado === "enviado"));
   const ivaPct = final?.datos.ivaPct ?? Number(parametro(db, "iva_pct"));
   const envio = final?.datos.envio ?? 0;
-  const sinIva = final ? calcularCotizacion(final.datos).baseIva : 0;
+  const sinIva = final ? calcularCotizacion(entradaDeOpcion(final.datos, final.datos.opcionElegida ?? 0)).baseIva : 0;
   const datos: DatosPropuesta = {
     titulo: final ? `Propuesta ${folioDeCotizacion(p.numero, final).replace(" cot", "")}` : `Propuesta ${p.numero}`,
     laminas: [{ nombre: p.descripcion, cantidad: 1, medidas: "", materiales: "", descripcion: final?.datos.notas ?? "", imagen: null, precioUnitario: sinIva }],

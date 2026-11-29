@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { base } from "@/lib/db";
 import { requerirUsuario } from "@/lib/acceso";
 import {
-  abrirBorrador, aprobar, crearProyecto, enviarARevision, ErrorDeFlujo, guardarBorrador, regresar,
+  abrirBorrador, aprobar, crearProyecto, elegirOpcion, enviarARevision, ErrorDeFlujo, guardarBorrador, regresar,
   type DatosCotizacion,
 } from "@/lib/cotizacion/documentos";
 
@@ -78,6 +78,16 @@ export async function regresarCotizacion(id: number, formulario: FormData) {
   const u = await requerirUsuario();
   try {
     regresar(base(), id, String(formulario.get("comentario") ?? ""), u);
+  } catch (e) {
+    conError(`/cotizaciones/${id}`, e);
+  }
+  redirect(`/cotizaciones/${id}`);
+}
+
+export async function elegirOpcionAccion(id: number, indice: number) {
+  const u = await requerirUsuario();
+  try {
+    elegirOpcion(base(), id, indice, u);
   } catch (e) {
     conError(`/cotizaciones/${id}`, e);
   }

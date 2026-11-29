@@ -7,7 +7,8 @@ import { EditorCotizacion } from "@/componentes/EditorCotizacion";
 import { documento, faltantes, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { formatoPesos } from "@/lib/dinero";
 import { etiquetaPrecio, listaDePrecios } from "@/lib/precios";
-import { abrirCotizacion, aprobarCotizacion, guardar, mandarARevision, regresarCotizacion } from "../acciones";
+import { abrirCotizacion, aprobarCotizacion, elegirOpcionAccion, guardar, mandarARevision, regresarCotizacion } from "../acciones";
+import { nombresOpciones, resultadosPorOpcion, tieneOpciones } from "@/lib/cotizacion/opciones";
 import { cotizacionEnviada } from "@/app/prospectos/acciones";
 
 export const dynamic = "force-dynamic";
@@ -61,11 +62,26 @@ export default async function Cotizacion({ params, searchParams }: {
             precios={listaDePrecios(db).map((p) => ({ etiqueta: etiquetaPrecio(p), precio: p.precio_centavos }))} />
         ) : (
           <section className="rounded-xl border border-linea bg-white p-5">
-            <p className="text-sm text-veta">Total aprobado</p>
+            <p className="text-sm text-veta">{tieneOpciones(d.datos) ? `Total de ${nombresOpciones(d.datos)[d.datos.opcionElegida ?? 0]}${d.datos.opcionElegida == null ? " (mientras el cliente elige)" : ""}` : "Total aprobado"}</p>
             <p className="text-3xl font-semibold tabular-nums">{formatoPesos(d.total_centavos ?? 0)}</p>
             <p className="mt-2 text-sm text-veta">{d.datos.materiales.length} materiales · plazo {d.datos.plazo}</p>
-            {(d.total_centavos ?? 0) > 10000000 && (
-              <p className="mt-1 text-sm text-amber-900">Es proyecto (más de $100,000): al cliente se le manda la propuesta con la inversión total. Se hace desde la ficha del proyecto.</p>
+            {d.datos.variosMuebles && (d.total_centavos ?? 0) >= 6000000 && !tieneOpciones(d.datos) && (
+              <p className="mt-1 text-sm text-amber-900">Es proyecto (varios muebles): al cliente se le manda la propuesta con la inversión total. Se hace desde la ficha del proyecto.</p>
+            )}
+            {tieneOpciones(d.datos) && (
+              <div className="mt-3 rounded-md bg-papel p-3">
+                <p className="mb-2 text-sm font-medium">{d.datos.opcionElegida == null ? "¿Cuál opción eligió el cliente?" : "Opción elegida"}</p>
+                <div className="flex flex-wrap gap-2">
+                  {resultadosPorOpcion(d.datos).map((o, i) => (
+                    <form key={i} action={elegirOpcionAccion.bind(null, d.id, i)}>
+                      <button className={`rounded-full border px-3 py-1.5 text-sm ${d.datos.opcionElegida === i ? "border-tinta bg-tinta text-white" : "border-linea bg-white hover:border-tinta"}`}>
+                        {nombresOpciones(d.datos)[i]} · {formatoPesos(o.total)}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-veta">El contrato se hace con la opción elegida.</p>
+              </div>
             )}
             {d.estado === "enviado" && <p className="mt-1 text-sm text-emerald-800">Enviada al cliente. El tablero avisa los seguimientos del día 1, 4, 11 y 30.</p>}
             {d.estado === "aprobado" && (

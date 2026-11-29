@@ -133,6 +133,8 @@ export function abrirBorradorContrato(db: DatabaseSync, proyectoId: number, acto
   const abierto = db.prepare("SELECT id FROM documentos WHERE proyecto_id = ? AND tipo = 'contrato' AND estado IN ('borrador', 'en_revision')").get(proyectoId) as { id: number } | undefined;
   if (abierto) return abierto.id;
   if (partidasDisponibles(db, proyectoId).length === 0) throw new ErrorDeFlujo("Primero Omar tiene que aprobar la cotización.");
+  const sinElegir = cotizacionesDe(db, proyectoId).find((c) => c.es_final && (c.datos.opciones?.length ?? 0) > 0 && (c.datos.opcionElegida ?? null) === null);
+  if (sinElegir) throw new ErrorDeFlujo("La cotización tiene varias opciones: marca cuál eligió el cliente antes de hacer el contrato.");
   const ultimo = contratosDe(db, proyectoId)[0];
   const datos = ultimo ? { ...ultimo.datos, partidas: partidasDisponibles(db, proyectoId) } : datosInicialesContrato(db, proyectoId);
   const version = (ultimo?.version ?? 0) + 1;

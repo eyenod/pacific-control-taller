@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { calcularCotizacion, importeLinea } from "@/lib/cotizacion/motor";
 import { aCentavos, formatoPesos } from "@/lib/dinero";
 import type { DatosCotizacion } from "@/lib/cotizacion/documentos";
+import { letraOpcion, resultadosPorOpcion } from "@/lib/cotizacion/opciones";
 
 interface Renglon { descripcion: string; cantidad: string; precio: string }
+interface Grupo { nombre: string; renglones: Renglon[]; manoDeObra: string }
 
 const pesos = (c: number | undefined) => (c ? (c / 100).toFixed(2).replace(/\.00$/, "") : "");
 const PLAZOS = ["2 a 3 semanas", "4 a 5 semanas", "6 a 8 semanas", "8 a 10 semanas"];
@@ -31,9 +33,22 @@ export function EditorCotizacion({
   guardar: (formulario: FormData) => void;
   puedeEditarPorcentajes: boolean;
 }) {
-  const [renglones, setRenglones] = useState<Renglon[]>(
-    inicial.materiales.map((m) => ({ descripcion: m.descripcion, cantidad: String(m.cantidad), precio: pesos(m.precioUnitario) })),
-  );
+  const aRenglones = (m: DatosCotizacion["materiales"]) =>
+    m.map((x) => ({ descripcion: x.descripcion, cantidad: String(x.cantidad), precio: pesos(x.precioUnitario) }));
+  const [grupos, setGrupos] = useState<Grupo[]>(() => [
+    { nombre: inicial.nombreOpcion ?? "", renglones: aRenglones(inicial.materiales), manoDeObra: "" },
+    ...(inicial.opciones ?? []).map((o) => ({ nombre: o.nombre, renglones: aRenglones(o.materiales), manoDeObra: o.manoDeObra !== undefined ? pesos(o.manoDeObra) : "" })),
+  ]);
+  const [activa, setActiva] = useState(0);
+  const [variosMuebles, setVariosMuebles] = useState(Boolean(inicial.variosMuebles));
+  const renglones = grupos[activa].renglones;
+  const setRenglones = (fn: (rs: Renglon[]) => Renglon[]) =>
+    setGrupos((gs) => gs.map((g, i) => (i === activa ? { ...g, renglones: fn(g.renglones) } : g)));
+  const deRenglones = (rs: Renglon[]) => rs.map((r) => ({
+    descripcion: r.descripcion.trim(),
+    cantidad: Number(r.cantidad.replace(",", ".")) || 0,
+    precioUnitario: aCentavos(r.precio) ?? 0,
+  }));
   const [extras, setExtras] = useState({
     manoDeObra: pesos(inicial.manoDeObra), instalacion: pesos(inicial.instalacion), visitas: pesos(inicial.visitas),
     diseno: pesos(inicial.diseno), descuento: pesos(inicial.descuento), envio: pesos(inicial.envio),
@@ -44,11 +59,15 @@ export function EditorCotizacion({
 
   const datos: DatosCotizacion = useMemo(() => ({
     ...inicial,
-    materiales: renglones.map((r) => ({
-      descripcion: r.descripcion.trim(),
-      cantidad: Number(r.cantidad.replace(",", ".")) || 0,
-      precioUnitario: aCentavos(r.precio) ?? 0,
+    materiales: deRenglones(grupos[0].renglones),
+    nombreOpcion: grupos.length > 1 ? grupos[0].nombre.trim() || undefined : undefined,
+    opciones: grupos.slice(1).map((g, i) => ({
+      nombre: g.nombre.trim() || `Opción ${letraOpcion(i + 1)}`,
+      materiales: deRenglones(g.renglones),
+      ...(g.manoDeObra.trim() ? { manoDeObra: aCentavos(g.manoDeObra) ?? 0 } : {}),
     })),
+    opcionElegida: (inicial.opciones?.length ?? 0) === grupos.length - 1 ? inicial.opcionElegida ?? null : null,
+    variosMuebles,
     consumiblesPct: Number(pct.consumibles) || 0,
     administrativosPct: Number(pct.administrativos) || 0,
     manoDeObra: aCentavos(extras.manoDeObra) ?? 0,
@@ -59,9 +78,12 @@ export function EditorCotizacion({
     envio: aCentavos(extras.envio) ?? 0,
     plazo,
     notas,
-  }), [inicial, renglones, extras, pct, plazo, notas]);
+  }), [inicial, grupos, extras, pct, plazo, notas, variosMuebles]);
 
-  const r = calcularCotizacion({ ...datos, materiales: datos.materiales.filter((m) => m.descripcion || m.precioUnitario) });
+  const capturados = (m: DatosCotizacion["materiales"]) => m.filter((x) => x.descripcion || x.precioUnitario);
+  const porOpcion = resultadosPorOpcion(datos, capturados);
+  const r = porOpcion[activa] ?? calcularCotizacion({ ...datos, materiales: capturados(datos.materiales) });
+  const lineasActivas = activa === 0 ? datos.materiales : datos.opciones![activa - 1].materiales;
   const cambiar = (i: number, campo: keyof Renglon, valor: string) =>
     setRenglones((rs) => rs.map((x, j) => {
       if (j !== i) return x;
@@ -78,11 +100,41 @@ export function EditorCotizacion({
       <input type="hidden" name="datos" value={JSON.stringify(datos)} />
       <div className="space-y-6">
         <section className="rounded-xl border border-linea bg-white p-4">
-          <h2 className="mb-3 font-medium">Materiales</h2>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-medium">Materiales</h2>
+            {grupos.length > 1 && grupos.map((g, i) => (
+              <button type="button" key={i} onClick={() => setActiva(i)}
+                className={`rounded-full border px-3 py-1 text-sm ${activa === i ? "border-tinta bg-tinta text-white" : "border-linea"}`}>
+                {g.nombre.trim() || `Opción ${letraOpcion(i)}`}
+              </button>
+            ))}
+            <button type="button" className="rounded-full border border-dashed border-linea px-3 py-1 text-sm hover:border-tinta"
+              onClick={() => { setGrupos((gs) => [...gs, { nombre: "", renglones: gs[activa].renglones.map((x) => ({ ...x })), manoDeObra: "" }]); setActiva(grupos.length); }}>
+              + Opción con otro material
+            </button>
+          </div>
+          {grupos.length > 1 && (
+            <div className="mb-3 grid gap-2 rounded-lg bg-papel p-3 sm:grid-cols-2">
+              <Campo etiqueta="Nombre de esta opción">
+                <input className={caja} placeholder={`Opción ${letraOpcion(activa)} (ej. "En parota")`} value={grupos[activa].nombre}
+                  onChange={(e) => setGrupos((gs) => gs.map((g, i) => (i === activa ? { ...g, nombre: e.target.value } : g)))} />
+              </Campo>
+              {activa > 0 ? (
+                <Campo etiqueta="Mano de obra de esta opción" ayuda="Vacío = la misma que la opción A.">
+                  <input className={caja} inputMode="decimal" value={grupos[activa].manoDeObra}
+                    onChange={(e) => setGrupos((gs) => gs.map((g, i) => (i === activa ? { ...g, manoDeObra: e.target.value } : g)))} />
+                </Campo>
+              ) : <p className="self-end pb-2 text-xs text-veta">Las opciones copian estos materiales; cambia lo que sea distinto.</p>}
+              {activa > 0 && (
+                <button type="button" className="text-left text-sm text-veta underline sm:col-span-2"
+                  onClick={() => { setGrupos((gs) => gs.filter((_, i) => i !== activa)); setActiva(0); }}>Quitar esta opción</button>
+              )}
+            </div>
+          )}
           <datalist id="lista-precios">{precios.map((p) => <option key={p.etiqueta} value={p.etiqueta}>{formatoPesos(p.precio)}</option>)}</datalist>
           <div className="space-y-3">
             {renglones.map((x, i) => {
-              const importe = importeLinea(datos.materiales[i]);
+              const importe = importeLinea(lineasActivas[i]);
               return (
                 <div key={i} className="grid grid-cols-[1fr_5rem_7rem_2rem] items-end gap-2 border-b border-linea pb-3 last:border-0">
                   <Campo etiqueta={i === 0 ? "Descripción" : ""}>
@@ -124,6 +176,11 @@ export function EditorCotizacion({
 
         <section className="grid gap-4 rounded-xl border border-linea bg-white p-4 sm:grid-cols-2">
           <h2 className="font-medium sm:col-span-2">Condiciones</h2>
+          <label className="flex items-start gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-pacific" checked={variosMuebles} onChange={(e) => setVariosMuebles(e.target.checked)} />
+            <span><span className="font-medium">Son varios muebles (proyecto)</span>
+              <span className="block text-veta">Si pasa de $60,000 se manda como proyecto, con la inversión total y la presentación. Un solo mueble siempre va con desglose.</span></span>
+          </label>
           <Campo etiqueta="Plazo de fabricación">
             <div className="flex flex-wrap gap-2">
               {PLAZOS.map((p) => (
@@ -165,6 +222,15 @@ export function EditorCotizacion({
             <div className="flex justify-between"><dt className="text-veta">IVA {datos.ivaPct} %</dt><dd>{formatoPesos(r.iva)}</dd></div>
             {r.envio > 0 && <div className="flex justify-between"><dt className="text-veta">Maniobras y envío</dt><dd>{formatoPesos(r.envio)}</dd></div>}
           </dl>
+          {porOpcion.length > 1 && (
+            <ul className="mt-3 space-y-1 border-t border-linea pt-3 text-sm tabular-nums">
+              {porOpcion.map((o, i) => (
+                <li key={i} className={`flex justify-between ${i === activa ? "font-semibold" : "text-veta"}`}>
+                  <span>{grupos[i].nombre.trim() || `Opción ${letraOpcion(i)}`}</span><span>{formatoPesos(o.total)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-3 flex items-baseline justify-between border-t border-linea pt-3">
             <span className="text-sm text-veta">Total</span>
             <span className="text-2xl font-semibold tabular-nums">{formatoPesos(r.total)}</span>

@@ -26,8 +26,7 @@ export const PARAMETROS_INICIALES: Array<[string, string, string]> = [
   ["horas_mediano", "30,20", "Armado y pintura de un trabajo mediano (Omar, 23 nov)"],
   ["horas_grande", "66,44", "Armado y pintura de un trabajo grande (provisional)"],
   ["fotos_minimas_cierre", "5", "Fotos mínimas para cerrar un proyecto"],
-  ["umbral_desglose", "6000000", "Cotizaciones por debajo de este total llevan desglose (Omar, 26 nov)"],
-  ["umbral_proyecto", "10000000", "Arriba de este total es PROYECTO: solo inversión total y presentación (Omar, 26 nov)"],
+  ["umbral_desglose", "6000000", "Varios muebles desde este total van como proyecto; un solo mueble siempre con desglose (Omar 26 nov, Leska 29 nov)"],
   ["redaccion_tres_pagos_aprobada", "0", "Omar aprobó la cláusula de tres pagos (1 = sí)"],
   ["redaccion_apartado_aprobada", "0", "Omar aprobó la cláusula de apartado de fecha (1 = sí)"],
   // Datos de Pacific en los contratos. RFC y domicilio se capturan en Configuración (no van en el código).

@@ -41,12 +41,36 @@ export interface LecturaLista {
  * La hoja trae renglones de categoría (las tres celdas con el mismo texto, o la 2 y 3 iguales
  * describiendo el material) y renglones de producto con precio en la tercera columna.
  */
+/** Número de una celda: 1720, o el número al inicio de un texto ("0.5 LTS" → 0.5). */
+function numeroDe(v: unknown): number | null {
+  const x = valorCelda(v);
+  if (typeof x === "number") return x;
+  const m = /^\s*(\d+(?:[.,]\d+)?)/.exec(String(x ?? ""));
+  return m ? Number(m[1].replace(",", ".")) : null;
+}
+
+/**
+ * Fórmulas simples tipo "C21*B22" que en la hoja dan error porque B22 dice "0.5 LTS":
+ * se calculan tomando el número del texto (Leska: "el precio del galón por 0.5").
+ */
+function evaluarFormula(celda: unknown, filas: unknown[][]): number | null {
+  const f = (celda as { formula?: string } | null)?.formula;
+  const m = f && /^([A-C])(\d+)\*([A-C])(\d+)$/.exec(f.replace(/\$/g, ""));
+  if (!m) return null;
+  const leer = (col: string, fila: string) => numeroDe(filas[Number(fila) - 1]?.[col.charCodeAt(0) - 65]);
+  const a = leer(m[1], m[2]);
+  const b = leer(m[3], m[4]);
+  return a !== null && b !== null ? a * b : null;
+}
+
 export function leerListaDePrecios(filas: unknown[][]): LecturaLista {
   const r: LecturaLista = { precios: [], avisos: [] };
   let categoria = "";
   let detalle = "";
   filas.forEach((f, i) => {
-    const [a, b, c] = [0, 1, 2].map((j) => valorCelda(f?.[j]));
+    const [a, b, c0] = [0, 1, 2].map((j) => valorCelda(f?.[j]));
+    const calculado = evaluarFormula(f?.[2], filas);
+    const c = calculado ?? (typeof c0 === "object" && c0 !== null ? null : c0);
     const ta = String(a ?? "").trim();
     const tb = String(b ?? "").trim();
     if (!ta && !tb && (c === null || c === undefined || c === "")) return;
