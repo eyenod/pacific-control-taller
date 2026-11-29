@@ -233,3 +233,13 @@ Bloqueado por terceros:
   solo trae 3 en cola); si el cliente ve el desglose de materiales; VPS y dominio; acceso a Meta.
 - Eduardo: repo en GitHub; proyecto de Google Cloud (gratis) para conectar el Drive; quién recibe
   la comisión de 3 %; prueba con Leska en un proyecto real.
+
+## Decisiones y datos del 26–29 nov
+- Desglose (Omar): cotización chica (menos de $60,000 o una sola pieza) va con tabla de precios;
+  más de $100,000 es PROYECTO y se manda presentación con la inversión total. Entre $60,000 y
+  $100,000: con desglose mientras Omar no diga otra cosa. En el documento se puede cambiar a mano.
+- Lista de precios fin de 2026 recibida (20 precios; el barniz de 0.5 L no tiene precio porque su
+  fórmula multiplica por texto). Importable desde Configuración.
+- Datos de Pacific para contratos: Omar es el representante; RFC y domicilio según su constancia.
+  El RFC que traían los contratos hechos a mano tiene un dígito cambiado (se corrige en Configuración).
+- Drive: aloha@artwardo.com tiene acceso de lector a la carpeta "pacific"; es suficiente (solo lectura).

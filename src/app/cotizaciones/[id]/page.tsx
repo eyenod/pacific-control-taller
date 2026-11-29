@@ -6,6 +6,7 @@ import { Encabezado } from "@/componentes/Encabezado";
 import { EditorCotizacion } from "@/componentes/EditorCotizacion";
 import { documento, faltantes, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { formatoPesos } from "@/lib/dinero";
+import { etiquetaPrecio, listaDePrecios } from "@/lib/precios";
 import { abrirCotizacion, aprobarCotizacion, guardar, mandarARevision, regresarCotizacion } from "../acciones";
 import { cotizacionEnviada } from "@/app/prospectos/acciones";
 
@@ -56,12 +57,16 @@ export default async function Cotizacion({ params, searchParams }: {
         )}
 
         {editable ? (
-          <EditorCotizacion inicial={d.datos} guardar={guardar.bind(null, d.id)} puedeEditarPorcentajes={esOmar} />
+          <EditorCotizacion inicial={d.datos} guardar={guardar.bind(null, d.id)} puedeEditarPorcentajes={esOmar}
+            precios={listaDePrecios(db).map((p) => ({ etiqueta: etiquetaPrecio(p), precio: p.precio_centavos }))} />
         ) : (
           <section className="rounded-xl border border-linea bg-white p-5">
             <p className="text-sm text-veta">Total aprobado</p>
             <p className="text-3xl font-semibold tabular-nums">{formatoPesos(d.total_centavos ?? 0)}</p>
             <p className="mt-2 text-sm text-veta">{d.datos.materiales.length} materiales · plazo {d.datos.plazo}</p>
+            {(d.total_centavos ?? 0) > 10000000 && (
+              <p className="mt-1 text-sm text-amber-900">Es proyecto (más de $100,000): al cliente se le manda la propuesta con la inversión total. Se hace desde la ficha del proyecto.</p>
+            )}
             {d.estado === "enviado" && <p className="mt-1 text-sm text-emerald-800">Enviada al cliente. El tablero avisa los seguimientos del día 1, 4, 11 y 30.</p>}
             {d.estado === "aprobado" && (
               <p className="mt-3 rounded-md bg-papel p-3 text-sm">Para mandarla: abre “Ver documento”, guárdala en PDF y envíala por WhatsApp. Luego marca “Ya se la mandé” para que empiecen los seguimientos.</p>

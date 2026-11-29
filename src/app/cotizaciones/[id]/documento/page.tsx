@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { base } from "@/lib/db";
+import { base, parametro } from "@/lib/db";
 import { requerirUsuario } from "@/lib/acceso";
 import { documento, folioDeCotizacion } from "@/lib/cotizacion/documentos";
 import { calcularCotizacion } from "@/lib/cotizacion/motor";
@@ -13,16 +13,19 @@ import { HojaDocumento } from "@/componentes/HojaDocumento";
 export const dynamic = "force-dynamic";
 
 /**
- * Documento para el cliente. Por omisión no muestra el costo de materiales ni los porcentajes
- * internos (consumibles, administrativos): solo el concepto y los totales. ?desglose=1 los muestra.
+ * Documento para el cliente. Regla de Omar (26 nov):
+ *  - Cotización chica (menos de $60,000): lleva el desglose en tabla de precios, como su plantilla.
+ *  - Proyecto (más de $100,000): sale como "PROYECTO", solo con la inversión total; el detalle va en la presentación.
+ *  - Entre $60,000 y $100,000: por ahora con desglose (pendiente de confirmar con Omar).
+ * Se puede cambiar a mano con ?modo=desglose o ?modo=totales (por ejemplo, una sola pieza cara).
  */
 export default async function DocumentoCotizacion({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ desglose?: string }>;
+  searchParams: Promise<{ modo?: string }>;
 }) {
   await requerirUsuario();
   const { id } = await params;
-  const { desglose } = await searchParams;
+  const { modo } = await searchParams;
   const db = base();
   const d = documento(db, Number(id));
   if (!d) notFound();
@@ -32,12 +35,19 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
   const aprobada = d.estado === "aprobado";
   const fecha = d.aprobado_en ? d.aprobado_en.slice(0, 10) : hoyEnTaller();
   const conceptoSinIva = r.subtotal;
+  const umbralDesglose = Number(parametro(db, "umbral_desglose"));
+  const umbralProyecto = Number(parametro(db, "umbral_proyecto"));
+  const esProyecto = r.total > umbralProyecto;
+  const desglose = modo === "desglose" ? true : modo === "totales" ? false : !esProyecto;
+  const fuera = (n: number | undefined) => (n ?? 0) > 0;
+  void umbralDesglose;
 
   return (
     <div className="min-h-dvh bg-stone-200 py-6 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex max-w-[216mm] flex-wrap items-center gap-3 px-4 print:hidden">
         <Link href={`/cotizaciones/${d.id}`} className="text-sm text-veta hover:text-tinta">← Volver</Link>
-        <Link href={desglose ? "?" : "?desglose=1"} className="text-sm underline">{desglose ? "Ocultar desglose interno" : "Ver desglose interno"}</Link>
+        <span className="text-sm text-veta">{esProyecto ? "Proyecto (más de $100,000): solo inversión total." : "Cotización con desglose."}</span>
+        <Link href={desglose ? "?modo=totales" : "?modo=desglose"} className="text-sm underline">{desglose ? "Mostrar solo totales" : "Mostrar desglose"}</Link>
         <BotonImprimir />
       </div>
 
@@ -46,7 +56,7 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/pacific-woodworks-rojo.svg" alt="Pacific Woodworks" className="h-12" />
           <div className="text-right">
-            <p className="text-xs uppercase tracking-widest text-veta">Cotización</p>
+            <p className="text-xs uppercase tracking-widest text-veta">{esProyecto && !desglose ? "Proyecto" : "Cotización"}</p>
             <p className="text-xl font-semibold text-pacific tabular-nums">{folioDeCotizacion(p.numero, d)}</p>
             <p className="text-sm">{fechaLarga(fecha)}</p>
           </div>
@@ -64,38 +74,43 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
           </div>
         </section>
 
-        <table className="mt-8 w-full text-sm">
-          <thead>
-            <tr className="border-b border-linea text-left text-xs uppercase tracking-widest text-veta">
-              <th className="py-2 font-normal">Concepto</th><th className="py-2 text-right font-normal">Importe</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-linea align-top">
-              <td className="py-3 pr-6">
-                <p className="font-medium">{p.descripcion}</p>
-                {d.datos.notas && <p className="mt-1 whitespace-pre-line text-veta">{d.datos.notas}</p>}
-                {desglose && (
-                  <ul className="mt-2 space-y-0.5 text-xs text-veta">
-                    {r.lineas.map((l, i) => <li key={i}>{l.cantidad} × {l.descripcion} — {formatoPesos(l.importe)}</li>)}
-                    <li>Consumibles {d.datos.consumiblesPct} % — {formatoPesos(r.consumibles)}</li>
-                    <li>Administrativos {d.datos.administrativosPct} % — {formatoPesos(r.administrativos)}</li>
-                    {(d.datos.manoDeObra ?? 0) > 0 && <li>Mano de obra — {formatoPesos(d.datos.manoDeObra!)}</li>}
-                    {(d.datos.instalacion ?? 0) > 0 && <li>Instalación — {formatoPesos(d.datos.instalacion!)}</li>}
-                  </ul>
-                )}
-              </td>
-              <td className="py-3 text-right tabular-nums">{formatoPesos(conceptoSinIva)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <h2 className="mt-8 text-lg font-semibold">{p.descripcion}</h2>
+        {d.datos.notas && <p className="mt-1 whitespace-pre-line text-sm text-veta">{d.datos.notas}</p>}
+
+        {desglose ? (
+          <table className="mt-5 w-full text-sm">
+            <thead>
+              <tr className="border-b-2 border-tinta text-left text-xs uppercase tracking-widest text-veta">
+                <th className="py-2 font-normal">Cant.</th><th className="py-2 font-normal">Descripción</th>
+                <th className="py-2 text-right font-normal">Precio unidad</th><th className="py-2 text-right font-normal">Total</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {r.lineas.map((l, i) => (
+                <tr key={i} className="border-b border-linea">
+                  <td className="py-1.5">{l.cantidad}</td><td className="py-1.5">{l.descripcion}</td>
+                  <td className="py-1.5 text-right">{formatoPesos(l.precioUnitario)}</td><td className="py-1.5 text-right">{formatoPesos(l.importe)}</td>
+                </tr>
+              ))}
+              <tr className="font-medium"><td /><td className="py-1.5">Total de materiales</td><td /><td className="py-1.5 text-right">{formatoPesos(r.materiales)}</td></tr>
+              <tr><td /><td className="py-1">Consumibles</td><td className="py-1 text-right">{d.datos.consumiblesPct} %</td><td className="py-1 text-right">{formatoPesos(r.consumibles)}</td></tr>
+              <tr><td /><td className="py-1">Gastos administrativos</td><td className="py-1 text-right">{d.datos.administrativosPct} %</td><td className="py-1 text-right">{formatoPesos(r.administrativos)}</td></tr>
+              {fuera(d.datos.diseno) && <tr><td /><td className="py-1">Diseño</td><td /><td className="py-1 text-right">{formatoPesos(d.datos.diseno!)}</td></tr>}
+              {fuera(d.datos.visitas) && <tr><td /><td className="py-1">Visitas a tiendas</td><td /><td className="py-1 text-right">{formatoPesos(d.datos.visitas!)}</td></tr>}
+              {fuera(d.datos.instalacion) && <tr><td /><td className="py-1">Instalación</td><td /><td className="py-1 text-right">{formatoPesos(d.datos.instalacion!)}</td></tr>}
+              {fuera(d.datos.manoDeObra) && <tr><td /><td className="py-1">Mano de obra</td><td /><td className="py-1 text-right">{formatoPesos(d.datos.manoDeObra!)}</td></tr>}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-5 rounded-lg bg-papel p-4 text-sm">El detalle de cada mueble, materiales y acabados se presenta en la propuesta del proyecto.</p>
+        )}
 
         <dl className="ml-auto mt-4 w-72 space-y-1 text-sm tabular-nums">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatoPesos(r.subtotal)}</dd></div>
           {r.descuento > 0 && <div className="flex justify-between"><dt>Descuento</dt><dd>−{formatoPesos(r.descuento)}</dd></div>}
           <div className="flex justify-between"><dt>IVA ({d.datos.ivaPct} %)</dt><dd>{formatoPesos(r.iva)}</dd></div>
           {r.envio > 0 && <div className="flex justify-between"><dt>Maniobras y envío</dt><dd>{formatoPesos(r.envio)}</dd></div>}
-          <div className="flex justify-between border-t-2 border-pacific pt-2 text-base font-semibold"><dt>Total</dt><dd>{formatoPesos(r.total)}</dd></div>
+          <div className="flex justify-between border-t-2 border-pacific pt-2 text-base font-semibold"><dt>{esProyecto && !desglose ? "Inversión total" : "Total"}</dt><dd>{formatoPesos(r.total)}</dd></div>
         </dl>
         <p className="mt-2 text-right text-xs text-veta">({montoEnLetra(r.total)})</p>
 

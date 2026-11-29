@@ -159,3 +159,13 @@ CREATE TABLE IF NOT EXISTS drive_sincronizado (
   id_drive      TEXT,
   subido_en     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Lista de precios de Omar (la usa el buscador de materiales de la cotización).
+CREATE TABLE IF NOT EXISTS precios (
+  id              INTEGER PRIMARY KEY,
+  categoria       TEXT NOT NULL DEFAULT '',
+  nombre          TEXT NOT NULL,
+  precio_centavos INTEGER NOT NULL CHECK (precio_centavos >= 0),
+  activo          INTEGER NOT NULL DEFAULT 1,
+  actualizado_en  TEXT NOT NULL DEFAULT (datetime('now'))
+);

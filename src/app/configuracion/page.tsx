@@ -6,16 +6,20 @@ import { proveedor, redaccionesAprobadas } from "@/lib/contratos/documentos";
 import { aprobarClausula, guardarDatosPacific } from "@/app/contratos/acciones";
 import { guardarMetodoAccion } from "@/app/fichas/acciones";
 import { metodos } from "@/lib/fichas";
+import { listaDePrecios } from "@/lib/precios";
+import { formatoPesos } from "@/lib/dinero";
+import { guardarPrecioAccion, importarPreciosAccion, quitarPrecioAccion } from "@/app/precios/acciones";
 import { conectado, configurado } from "@/lib/entrega/google";
 import { pendientesDeSubir } from "@/lib/entrega/drive";
 
 export const dynamic = "force-dynamic";
 const caja = "w-full rounded-md border border-linea bg-white px-3 py-2.5 text-base disabled:bg-papel";
 
-export default async function Configuracion({ searchParams }: { searchParams: Promise<{ error?: string; guardado?: string }> }) {
+export default async function Configuracion({ searchParams }: { searchParams: Promise<{ error?: string; guardado?: string; importados?: string; avisos?: string }> }) {
   const usuario = await requerirUsuario();
-  const { error, guardado } = await searchParams;
   const db = base();
+  const { error, guardado, importados, avisos } = await searchParams;
+  const precios = listaDePrecios(db);
   const prov = proveedor(db);
   const aprobadas = redaccionesAprobadas(db);
   const esOmar = usuario.rol === "dueno";
@@ -54,6 +58,49 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           ))}
           <p className="text-xs text-veta">Recomendado: que el abogado las revise antes de aprobarlas.</p>
         </section>
+        <section id="precios" className="mt-6 space-y-3 rounded-xl border border-linea bg-white p-4">
+          <h2 className="font-medium">Lista de precios ({precios.length})</h2>
+          <p className="text-sm text-veta">La usa el buscador de materiales al cotizar. Los precios ya llevan el margen para alzas del proveedor.</p>
+          {importados && <p className="rounded-md bg-emerald-50 p-2 text-sm text-emerald-900">{importados} precios importados.{avisos ? ` Revisa: ${avisos}` : ""}</p>}
+          {precios.length > 0 && (
+            <ul className="divide-y divide-linea text-sm">
+              {precios.map((p) => (
+                <li key={p.id}>
+                  {esOmar ? (
+                    <div className="flex items-center gap-2 py-1.5">
+                      <form action={guardarPrecioAccion} className="flex flex-1 items-center gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <input name="categoria" defaultValue={p.categoria} className="w-28 rounded border border-linea px-2 py-1 text-xs text-veta" />
+                        <input name="nombre" defaultValue={p.nombre} className="min-w-0 flex-1 rounded border border-linea px-2 py-1" />
+                        <input name="precio" defaultValue={(p.precio_centavos / 100).toFixed(2)} inputMode="decimal" className="w-24 rounded border border-linea px-2 py-1 text-right tabular-nums" />
+                        <button className="rounded border border-linea px-2 py-1 text-xs hover:border-tinta">Guardar</button>
+                      </form>
+                      <form action={quitarPrecioAccion.bind(null, p.id)}><button className="px-1 text-veta" aria-label={`Quitar ${p.nombre}`}>×</button></form>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between py-1.5"><span><span className="text-xs text-veta">{p.categoria} · </span>{p.nombre}</span><span className="tabular-nums">{formatoPesos(p.precio_centavos)}</span></div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {esOmar && (
+            <>
+              <form action={guardarPrecioAccion} className="flex flex-wrap items-center gap-2 border-t border-linea pt-3 text-sm">
+                <input name="categoria" placeholder="Categoría" className="w-28 rounded border border-linea px-2 py-1.5" />
+                <input name="nombre" placeholder="Material nuevo" required className="min-w-0 flex-1 rounded border border-linea px-2 py-1.5" />
+                <input name="precio" placeholder="Precio" required inputMode="decimal" className="w-24 rounded border border-linea px-2 py-1.5 text-right" />
+                <button className="rounded-md bg-tinta px-3 py-1.5 text-white">Agregar</button>
+              </form>
+              <form action={importarPreciosAccion} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-veta">O reemplazar toda la lista con tu hoja (Archivo → Descargar → Excel):</span>
+                <input type="file" name="archivo" accept=".xlsx" className="text-sm" />
+                <button className="rounded-md border border-tinta px-3 py-1.5">Importar</button>
+              </form>
+            </>
+          )}
+        </section>
+
         <section id="drive" className="mt-6 space-y-2 rounded-xl border border-linea bg-white p-4">
           <h2 className="font-medium">Copia en el Drive de Pacific</h2>
           <p className="text-sm text-veta">Los PDF aprobados, recibos y fotos se copian solos a la carpeta “Control del taller”, una subcarpeta por folio. La app solo ve lo que ella misma crea.</p>

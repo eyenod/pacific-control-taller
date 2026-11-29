@@ -23,8 +23,10 @@ function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: Reac
 const caja = "w-full rounded-md border border-linea bg-white px-3 py-2.5 text-base tabular-nums";
 
 export function EditorCotizacion({
-  inicial, guardar, puedeEditarPorcentajes,
+  inicial, guardar, puedeEditarPorcentajes, precios = [],
 }: {
+  /** Lista de precios de Omar: al elegir un material se pone su precio. */
+  precios?: Array<{ etiqueta: string; precio: number }>;
   inicial: DatosCotizacion;
   guardar: (formulario: FormData) => void;
   puedeEditarPorcentajes: boolean;
@@ -61,7 +63,15 @@ export function EditorCotizacion({
 
   const r = calcularCotizacion({ ...datos, materiales: datos.materiales.filter((m) => m.descripcion || m.precioUnitario) });
   const cambiar = (i: number, campo: keyof Renglon, valor: string) =>
-    setRenglones((rs) => rs.map((x, j) => (j === i ? { ...x, [campo]: valor } : x)));
+    setRenglones((rs) => rs.map((x, j) => {
+      if (j !== i) return x;
+      const nuevo = { ...x, [campo]: valor };
+      if (campo === "descripcion") {
+        const p = precios.find((q) => q.etiqueta === valor);
+        if (p) nuevo.precio = pesos(p.precio);
+      }
+      return nuevo;
+    }));
 
   return (
     <form action={guardar} className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -69,13 +79,14 @@ export function EditorCotizacion({
       <div className="space-y-6">
         <section className="rounded-xl border border-linea bg-white p-4">
           <h2 className="mb-3 font-medium">Materiales</h2>
+          <datalist id="lista-precios">{precios.map((p) => <option key={p.etiqueta} value={p.etiqueta}>{formatoPesos(p.precio)}</option>)}</datalist>
           <div className="space-y-3">
             {renglones.map((x, i) => {
               const importe = importeLinea(datos.materiales[i]);
               return (
                 <div key={i} className="grid grid-cols-[1fr_5rem_7rem_2rem] items-end gap-2 border-b border-linea pb-3 last:border-0">
                   <Campo etiqueta={i === 0 ? "Descripción" : ""}>
-                    <input className={caja} value={x.descripcion} placeholder="Triplay de parota 18 mm"
+                    <input className={caja} list="lista-precios" value={x.descripcion} placeholder={precios.length ? "Escribe para buscar en la lista" : "Triplay de parota 18 mm"}
                       onChange={(e) => cambiar(i, "descripcion", e.target.value)} />
                   </Campo>
                   <Campo etiqueta={i === 0 ? "Cant." : ""}>

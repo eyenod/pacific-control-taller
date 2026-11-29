@@ -7,6 +7,7 @@ import { leerHojaMaestro } from "../src/lib/importacion/maestro.ts";
 import { guardarImportacion } from "../src/lib/importacion/guardar.ts";
 import { asegurarUsuarios, type Usuario } from "../src/lib/sesion.ts";
 import { abrirBorrador, aprobar, crearProyecto, documento, enviarARevision, guardarBorrador } from "../src/lib/cotizacion/documentos.ts";
+import { importarLista } from "../src/lib/precios.ts";
 import { agregarFotosEspacio, crearProspecto, marcarCotizacionEnviada, registrarContacto } from "../src/lib/prospectos.ts";
 import { abrirBorradorContrato, contrato, guardarContrato, guardarProveedor } from "../src/lib/contratos/documentos.ts";
 
@@ -120,3 +121,9 @@ if (aprobada) {
   }
 }
 console.log("Prospectos de ejemplo listos.");
+
+// Lista de precios de ejemplo (la real se importa en el servidor desde la hoja de Omar).
+importarLista(db, { avisos: [], precios: [
+  ["TRIPLAY", "TRIPLAY 18mm (parota)", 900], ["TRIPLAY", "TRIPLAY 6mm (parota)", 500], ["HERRAJES", "BISAGRA DE CAZOLETA", 60],
+  ["HERRAJES", "(45CM) CORREDERA OCULTA", 300], ["KIT BARNIZ", "GALON", 1800], ["KIT LUZ LED", "5 MTS", 1900],
+].map(([categoria, nombre, pesos]) => ({ categoria: String(categoria), nombre: String(nombre), precio: Number(pesos) * 100 })) });
