@@ -1,6 +1,23 @@
 # Despliegue — Control del taller
 
-Guía para poner la app en el servidor de Pacific. **Nada de esto está contratado**: el servidor (VPS) y el dominio los decide Omar.
+Guía para poner la app en el servidor de Pacific.
+
+## Servidor actual (Hostinger)
+
+VPS KVM 1 (1 CPU, 4 GB, 50 GB), Ubuntu 24.04, centro de datos Boston. Lo prepara solo `despliegue/post-instalacion.sh` (registro en `/post_install.log`): Node 22, nginx, certbot, tesseract (español), Google Chrome, firewall, fail2ban, swap de 2 GB, usuario `pacific`, servicio `pacific`, cron de respaldo y Drive, y `/srv/pacific/privado/pacific.env` con un `SESION_SECRETO` generado en el propio servidor.
+
+Desde la terminal del navegador de Hostinger (como root):
+
+```bash
+pacific-instalar usuario/repositorio   # inicia sesión en GitHub con código en pantalla, descarga, compila y arranca
+pacific-https pacificwoodworks.cloud   # cuando el dominio ya apunte a la IP del VPS
+pacific-usuarios                       # claves de Omar y Leska (se escriben ahí, no se guardan)
+pacific-actualizar                     # cada vez que haya cambios en GitHub
+```
+
+En este servidor las variables viven en `/srv/pacific/privado/pacific.env` (no en `.env.local`).
+
+## Otro servidor (a mano)
 
 ## Qué necesita el servidor
 
