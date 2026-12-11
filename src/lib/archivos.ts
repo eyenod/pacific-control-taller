@@ -12,7 +12,7 @@ export const TIPOS_IMAGEN: Record<string, string> = {
 export const MAXIMO_BYTES = 15 * 1024 * 1024;
 
 export function carpetaArchivos(): string {
-  return path.resolve(process.env.PACIFIC_ARCHIVOS ?? path.join(process.cwd(), "data", "archivos"));
+  return path.resolve(/*turbopackIgnore: true*/ process.env.PACIFIC_ARCHIVOS ?? path.join(process.cwd(), "data", "archivos"));
 }
 
 /** Ruta absoluta a partir de una ruta relativa guardada en la base, sin permitir salir de la carpeta. */

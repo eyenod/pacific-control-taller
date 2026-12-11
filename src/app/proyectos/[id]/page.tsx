@@ -19,6 +19,8 @@ import { estadoCierre, evidenciasDe } from "@/lib/evidencia";
 import { SeccionEntrega } from "@/componentes/SeccionEntrega";
 import { SeccionSeguimiento, type DatosSeguimiento } from "@/componentes/SeccionSeguimiento";
 import { fotosEspacio } from "@/lib/prospectos";
+import { cambiosDe } from "@/lib/edicion";
+import { avisoRevisado } from "@/app/proyectos/acciones-edicion";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,13 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 const ESTADO_COT: Record<string, string> = {
   borrador: "Borrador", en_revision: "Esperando a Omar", aprobado: "Aprobada", enviado: "Enviada", anulado: "Anulada",
 };
+
+/** "2026-12-11 03:05:00" (UTC, de SQLite) → "10 dic 2026, 21:05" en hora del taller (UTC−6, sin horario de verano). */
+function momento(utc: string): string {
+  const d = new Date(new Date(`${utc.replace(" ", "T")}Z`).getTime() - 6 * 3600_000);
+  const mes = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][d.getUTCMonth()];
+  return `${d.getUTCDate()} ${mes} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
 
 const fecha = (f: string | null) => (f ? fechaLarga(f) : <span className="text-veta">Sin fecha</span>);
 
@@ -70,8 +79,9 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
     : null;
   const usuarios = db.prepare("SELECT id, nombre FROM usuarios WHERE activo = 1 ORDER BY id").all() as Array<{ id: number; nombre: string }>;
   const partidas = db.prepare("SELECT indice FROM partidas WHERE proyecto_id = ? ORDER BY indice").all(p.id) as Array<{ indice: number }>;
-  const avisos = db.prepare(`SELECT fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
-    .all(p.numero, p.hoja_origen) as Array<{ fila: number | null; tipo: string; detalle: string }>;
+  const avisos = db.prepare(`SELECT id, fila, tipo, detalle FROM avisos_importacion WHERE numero = ? AND hoja = ? ORDER BY fila`)
+    .all(p.numero, p.hoja_origen) as Array<{ id: number; fila: number | null; tipo: string; detalle: string }>;
+  const historial = cambiosDe(db, p.id);
   const otros = p.cliente_id
     ? (db.prepare("SELECT id, numero, folio_original, descripcion FROM proyectos WHERE cliente_id = ? AND id <> ? ORDER BY numero DESC")
         .all(p.cliente_id, p.id) as Array<{ id: number; numero: number; folio_original: string | null; descripcion: string }>)
@@ -88,16 +98,27 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
             <h1 className="text-2xl font-semibold tracking-tight">{p.cliente ?? "Sin cliente"}</h1>
             <p className="text-veta">{p.descripcion || "Sin descripción"}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-sm ${ETAPAS[p.etapa]?.clase ?? ""}`}>{ETAPAS[p.etapa]?.nombre ?? p.etapa}</span>
+          <div className="flex items-center gap-2">
+            <span className={`rounded-full px-3 py-1 text-sm ${ETAPAS[p.etapa]?.clase ?? ""}`}>{ETAPAS[p.etapa]?.nombre ?? p.etapa}</span>
+            <Link href={`/proyectos/${p.id}/editar`} className="rounded-md border border-tinta px-3 py-1.5 text-sm hover:bg-tinta hover:text-white">Editar</Link>
+          </div>
         </div>
 
         {aviso && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{aviso}</p>}
         {error && <p role="alert" className="mt-4 rounded-lg border border-pacific/30 bg-red-50 p-3 text-sm text-pacific-oscuro">{error}</p>}
         {avisos.length > 0 && (
           <section className="mt-6 rounded-xl border border-pacific/30 bg-red-50/60 p-4">
-            <h2 className="mb-2 font-medium text-pacific-oscuro">Para revisar ({avisos.length})</h2>
-            <ul className="space-y-1 text-sm">
-              {avisos.map((a, i) => <li key={i}>{a.fila ? `Renglón ${a.fila}: ` : ""}{a.detalle}</li>)}
+            <h2 className="mb-1 font-medium text-pacific-oscuro">Para revisar ({avisos.length})</h2>
+            <p className="mb-2 text-xs text-veta">Se quitan solos al corregir el dato con «Editar». Si ya está bien, márcalo como revisado.</p>
+            <ul className="space-y-2 text-sm">
+              {avisos.map((a) => (
+                <li key={a.id} className="flex items-start justify-between gap-3">
+                  <span>{a.fila ? `Renglón ${a.fila} del Excel: ` : ""}{a.detalle}</span>
+                  <form action={avisoRevisado.bind(null, p.id, a.id)}>
+                    <button className="shrink-0 rounded-md border border-linea bg-white px-2 py-1 text-xs hover:border-tinta">Ya lo revisé</button>
+                  </form>
+                </li>
+              ))}
             </ul>
           </section>
         )}
@@ -236,6 +257,20 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
 
         {p.importado === 0 && (
           <SeccionEntrega proyectoId={p.id} estado={estadoCierre(db, p.id)} evidencias={evidenciasDe(db, p.id)} esOmar={usuario.rol === "dueno"} />
+        )}
+
+        {historial.length > 0 && (
+          <section className="mt-8">
+            <h2 className="mb-2 font-medium">Cambios</h2>
+            <ul className="divide-y divide-linea rounded-xl border border-linea bg-white text-sm">
+              {historial.map((h, i) => (
+                <li key={i} className="px-4 py-2.5">
+                  <span className="block text-xs text-veta">{momento(h.creado_en)} · {h.quien ?? "—"}{h.evento === "aviso_revisado" ? " · marcó como revisado" : ""}</span>
+                  {h.detalle}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {otros.length > 0 && (

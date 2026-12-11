@@ -33,6 +33,14 @@ export interface ResumenImportacion {
 
 /** Guarda lo leído. Borra la importación anterior (solo lo importado) para poder repetirla. */
 export function guardarImportacion(db: DatabaseSync, hojas: ResultadoHoja[]): ResumenImportacion {
+  const tocados = (db.prepare(`
+      SELECT count(*) AS n FROM proyectos p WHERE p.importado = 1 AND (
+        EXISTS (SELECT 1 FROM bitacora b WHERE b.proyecto_id = p.id) OR
+        EXISTS (SELECT 1 FROM documentos d WHERE d.proyecto_id = p.id) OR
+        EXISTS (SELECT 1 FROM pagos g WHERE g.proyecto_id = p.id) OR
+        EXISTS (SELECT 1 FROM evidencias e WHERE e.proyecto_id = p.id))`).get() as { n: number }).n;
+  if (tocados > 0)
+    throw new Error(`${tocados} proyectos importados ya se editaron o se usan en la app. Volver a importar borraría esos cambios; no se hizo nada.`);
   db.exec("BEGIN");
   try {
     db.exec(`

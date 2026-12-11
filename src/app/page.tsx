@@ -56,6 +56,7 @@ export default async function Proyectos({ searchParams }: { searchParams: Promis
           <h1 className="text-2xl font-semibold tracking-tight">Proyectos</h1>
           <div className="flex items-center gap-4">
             <p className="text-sm text-veta">{lista.length} de {todas.length}</p>
+            <a href="/maestro.xlsx" className="text-sm text-veta underline hover:text-tinta" title="Excel con todos los proyectos, generado desde la app">Descargar Excel</a>
             <Link href="/proyectos/nuevo" className="rounded-md bg-pacific px-4 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">+ Cliente nuevo</Link>
           </div>
         </div>
