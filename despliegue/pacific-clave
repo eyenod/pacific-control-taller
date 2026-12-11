@@ -1,0 +1,10 @@
+#!/bin/bash
+# Cambia la clave de omar o leska. La clave se escribe aquí y no se guarda en ningún archivo.
+set -euo pipefail
+read -r -p "Usuario (omar o leska): " U
+read -r -s -p "Clave nueva (10+ caracteres): " C1; echo
+read -r -s -p "Repítela: " C2; echo
+[ "$C1" = "$C2" ] || { echo "No coinciden. No se cambió nada."; exit 1; }
+cd /srv/pacific/app
+sudo -u pacific -H env PACIFIC_USUARIO="$U" PACIFIC_CLAVE_NUEVA="$C1" bash -c \
+  'set -a && . /srv/pacific/privado/pacific.env && set +a && export PACIFIC_USUARIO PACIFIC_CLAVE_NUEVA && node --experimental-strip-types scripts/cambiar-clave.ts'
