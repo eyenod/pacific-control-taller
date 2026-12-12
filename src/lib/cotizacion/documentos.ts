@@ -96,11 +96,15 @@ export function abrirBorrador(db: DatabaseSync, proyectoId: number, actor: Usuar
     .get(proyectoId, partida) as { id: number } | undefined;
   if (abierto) return abierto.id;
   const fotos = (db.prepare("SELECT count(*) AS n FROM evidencias WHERE proyecto_id = ? AND tipo = 'espacio' AND ruta IS NOT NULL").get(proyectoId) as { n: number }).n;
-  if (fotos < 2) throw new ErrorDeFlujo(`Sin dos fotos del espacio no se cotiza (hay ${fotos}). Súbelas en la ficha del proyecto.`);
+  // La regla de las dos fotos es para clientes nuevos; los proyectos del histórico ya estaban cotizados sin ella.
+  const importado = (db.prepare("SELECT importado FROM proyectos WHERE id = ?").get(proyectoId) as { importado: number } | undefined)?.importado === 1;
+  if (fotos < 2 && !importado) throw new ErrorDeFlujo(`Sin dos fotos del espacio no se cotiza (hay ${fotos}). Súbelas en la ficha del proyecto.`);
   const ultima = leer(db.prepare("SELECT * FROM documentos WHERE proyecto_id = ? AND partida_indice = ? AND tipo = 'cotizacion' ORDER BY version DESC LIMIT 1")
     .get(proyectoId, partida) as Record<string, unknown> | undefined);
   const version = (ultima?.version ?? 0) + 1;
-  const datos = ultima?.datos ?? datosIniciales(db);
+  // Una versión nueva de una cotización hecha fuera empieza en blanco (con su descripción): el archivo no se copia.
+  const externa = ultima && "externo" in ultima.datos;
+  const datos = !ultima ? datosIniciales(db) : externa ? { ...datosIniciales(db), notas: ultima.datos.notas } : ultima.datos;
   const id = Number(db.prepare("INSERT INTO documentos (proyecto_id, partida_indice, tipo, version, estado, datos_json, total_centavos, creado_por) VALUES (?, ?, 'cotizacion', ?, 'borrador', ?, ?, ?)")
     .run(proyectoId, partida, version, JSON.stringify(datos), totalVigente(datos), actor.id).lastInsertRowid);
   bitacora(db, proyectoId, "cotizacion_abierta", `Versión ${version}`, actor);

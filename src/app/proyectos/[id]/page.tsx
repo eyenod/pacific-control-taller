@@ -20,6 +20,7 @@ import { SeccionEntrega } from "@/componentes/SeccionEntrega";
 import { SeccionSeguimiento, type DatosSeguimiento } from "@/componentes/SeccionSeguimiento";
 import { fotosEspacio } from "@/lib/prospectos";
 import { cambiosDe } from "@/lib/edicion";
+import { esExterno } from "@/lib/externos";
 import { avisoRevisado } from "@/app/proyectos/acciones-edicion";
 
 export const dynamic = "force-dynamic";
@@ -147,6 +148,10 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
         <section className="mt-6 rounded-xl border border-linea bg-white p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="font-medium">Cotizaciones</h2>
+            <div className="flex flex-wrap justify-end gap-2">
+            {p.importado === 1 && cotizaciones.length === 0 && (
+              <Link href={`/proyectos/${p.id}/externo?tipo=cotizacion`} className="rounded-md border border-tinta px-3 py-2 text-sm hover:bg-tinta hover:text-white">Ya existe: subirla</Link>
+            )}
             {!cotizaciones.some((c) => c.estado === "borrador" || c.estado === "en_revision") && (
               <form action={abrirCotizacion.bind(null, p.id)}>
                 <button disabled={p.importado === 0 && fotosEspacio(db, p.id).length < 2} title="Primero sube dos fotos del espacio"
@@ -155,6 +160,7 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
                 </button>
               </form>
             )}
+            </div>
           </div>
           {cotizaciones.length === 0 ? (
             <p className="text-sm text-veta">Todavía no hay cotización.</p>
@@ -162,9 +168,9 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
             <ul className="divide-y divide-linea">
               {cotizaciones.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/cotizaciones/${c.id}`} className="flex items-center gap-3 py-2.5 hover:text-pacific">
+                  <Link href={`/cotizaciones/${c.id}`} target={esExterno(c.datos) ? "_blank" : undefined} className="flex items-center gap-3 py-2.5 hover:text-pacific">
                     <span className="font-medium tabular-nums">{folioDeCotizacion(p.numero, c)}</span>
-                    <span className="text-sm text-veta">{ESTADO_COT[c.estado]}</span>
+                    <span className="text-sm text-veta">{esExterno(c.datos) ? `Hecha fuera de la app · ${c.datos.externo.nombreOriginal}` : ESTADO_COT[c.estado]}</span>
                     <span className="ml-auto tabular-nums">{formatoPesos(c.total_centavos ?? 0)}</span>
                   </Link>
                 </li>
@@ -193,6 +199,10 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
         <section className="mt-3 rounded-xl border border-linea bg-white p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="font-medium">Contrato</h2>
+            <div className="flex flex-wrap justify-end gap-2">
+            {p.importado === 1 && contratos.length === 0 && (
+              <Link href={`/proyectos/${p.id}/externo?tipo=contrato`} className="rounded-md border border-tinta px-3 py-2 text-sm hover:bg-tinta hover:text-white">Ya firmado: subirlo</Link>
+            )}
             {cotizaciones.some((c) => c.estado === "aprobado" && c.es_final) && !contratos.some((c) => c.estado === "borrador" || c.estado === "en_revision") && (
               <form action={abrirContrato.bind(null, p.id)}>
                 <button className="rounded-md bg-pacific px-3 py-2 text-sm font-medium text-white hover:bg-pacific-oscuro">
@@ -200,16 +210,18 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
                 </button>
               </form>
             )}
+            </div>
           </div>
           {contratos.length === 0 ? (
-            <p className="text-sm text-veta">{cotizaciones.some((c) => c.estado === "aprobado") ? "Todavía no hay contrato." : "Se hace cuando Omar aprueba la cotización."}</p>
+            <p className="text-sm text-veta">{cotizaciones.some((c) => c.estado === "aprobado") ? "Todavía no hay contrato." : "Se hace cuando Omar aprueba la cotización."}
+              {p.importado === 1 && " Si ya se firmó en papel, súbelo con «Ya firmado»."}</p>
           ) : (
             <ul className="divide-y divide-linea">
               {contratos.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/contratos/${c.id}`} className="flex items-center gap-3 py-2.5 hover:text-pacific">
+                  <Link href={`/contratos/${c.id}`} target={esExterno(c.datos) ? "_blank" : undefined} className="flex items-center gap-3 py-2.5 hover:text-pacific">
                     <span className="font-medium tabular-nums">{folioDeContrato(p.numero, c)}</span>
-                    <span className="text-sm text-veta">{ESTADO_COT[c.estado]}</span>
+                    <span className="text-sm text-veta">{esExterno(c.datos) ? `Firmado fuera de la app · ${c.datos.externo.nombreOriginal}` : ESTADO_COT[c.estado]}</span>
                     <span className="ml-auto tabular-nums">{formatoPesos(c.total_centavos ?? 0)}</span>
                   </Link>
                 </li>
@@ -226,7 +238,7 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
             )}
           </div>
           {!cuenta ? (
-            <p className="text-sm text-veta">Se registran cuando Omar aprueba el contrato.</p>
+            <p className="text-sm text-veta">{p.importado === 1 ? "Se registran cuando hay contrato: aprobado en la app o subido con «Ya firmado»." : "Se registran cuando Omar aprueba el contrato."}</p>
           ) : (
             <>
               <div className="mb-3 grid grid-cols-3 gap-2 text-center text-sm">
@@ -255,7 +267,7 @@ export default async function FichaProyecto({ params, searchParams }: { params: 
           )}
         </section>
 
-        {p.importado === 0 && (
+        {(p.importado === 0 || cuenta) && (
           <SeccionEntrega proyectoId={p.id} estado={estadoCierre(db, p.id)} evidencias={evidenciasDe(db, p.id)} esOmar={usuario.rol === "dueno"} />
         )}
 

@@ -136,7 +136,8 @@ export function abrirBorradorContrato(db: DatabaseSync, proyectoId: number, acto
   const sinElegir = cotizacionesDe(db, proyectoId).find((c) => c.es_final && (c.datos.opciones?.length ?? 0) > 0 && (c.datos.opcionElegida ?? null) === null);
   if (sinElegir) throw new ErrorDeFlujo("La cotización tiene varias opciones: marca cuál eligió el cliente antes de hacer el contrato.");
   const ultimo = contratosDe(db, proyectoId)[0];
-  const datos = ultimo ? { ...ultimo.datos, partidas: partidasDisponibles(db, proyectoId) } : datosInicialesContrato(db, proyectoId);
+  const previos = ultimo ? (({ externo: _archivo, ...resto }) => resto)(ultimo.datos as DatosContrato & { externo?: unknown }) : null;
+  const datos = previos ? { ...previos, partidas: partidasDisponibles(db, proyectoId) } : datosInicialesContrato(db, proyectoId);
   const version = (ultimo?.version ?? 0) + 1;
   const id = Number(db.prepare("INSERT INTO documentos (proyecto_id, tipo, version, fase, estado, datos_json, total_centavos, creado_por) VALUES (?, 'contrato', ?, ?, 'borrador', ?, ?, ?)")
     .run(proyectoId, version, datos.fase, JSON.stringify(datos), totalContrato(datos), actor.id).lastInsertRowid);

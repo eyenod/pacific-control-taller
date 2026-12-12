@@ -10,7 +10,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { folioDeCotizacion } from "../cotizacion/documentos.ts";
 import { textoDocumento } from "../folios.ts";
-import { rutaSegura } from "../archivos.ts";
+import { rutaSegura, TIPOS_DOCUMENTO } from "../archivos.ts";
+import { esExterno, nombreEnDrive } from "../externos.ts";
 
 export interface Destino {
   nombre: string;
@@ -50,6 +51,14 @@ export function pendientesDeSubir(db: DatabaseSync): Elemento[] {
       : d.tipo === "contrato"
         ? textoDocumento({ proyecto: d.numero, partida: 1, fase: d.fase }, "contrato", version)
         : `rec ${JSON.parse(d.datos_json).numero}`;
+    const datos = JSON.parse(d.datos_json);
+    if (esExterno(datos)) {
+      // Hecho fuera de la app: sube el archivo original tal cual.
+      const ext = path.extname(datos.externo.archivo).toLowerCase();
+      lista.push({ clave, carpetas: [RAIZ, carpeta], archivo: limpiar(nombreEnDrive(d.numero, d.tipo as "cotizacion" | "contrato", ext)),
+        tipo: TIPOS_DOCUMENTO[ext] ?? "application/octet-stream", ruta: datos.externo.archivo });
+      continue;
+    }
     const ruta = d.tipo === "cotizacion" ? `/cotizaciones/${d.id}/documento` : d.tipo === "contrato" ? `/contratos/${d.id}/documento` : `/recibos/${d.id}`;
     lista.push({ clave, carpetas: [RAIZ, carpeta], archivo: `${limpiar(nombre)}.pdf`, tipo: "application/pdf", documentoUrl: ruta });
   }

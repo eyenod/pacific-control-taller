@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { esExterno } from "@/lib/externos";
+import { notFound, redirect } from "next/navigation";
 import { base } from "@/lib/db";
 import { requerirUsuario } from "@/lib/acceso";
 import { Encabezado } from "@/componentes/Encabezado";
@@ -31,6 +32,8 @@ export default async function Cotizacion({ params, searchParams }: {
   const db = base();
   const d = documento(db, Number(id));
   if (!d) notFound();
+  // Hecho fuera de la app: el documento es el archivo original.
+  if (esExterno(d.datos)) redirect(`/archivos/${d.datos.externo.archivo}`);
   const p = db.prepare("SELECT p.id, p.numero, p.descripcion, c.nombre AS cliente FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.id = ?")
     .get(d.proyecto_id) as { id: number; numero: number; descripcion: string; cliente: string | null };
   const ultimo = db.prepare("SELECT evento, detalle FROM bitacora WHERE proyecto_id = ? AND evento LIKE 'cotizacion_%' ORDER BY id DESC LIMIT 1")

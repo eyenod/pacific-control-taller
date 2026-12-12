@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { esExterno } from "@/lib/externos";
+import { notFound, redirect } from "next/navigation";
 import { existsSync } from "node:fs";
 import { base } from "@/lib/db";
 import { requerirUsuario } from "@/lib/acceso";
@@ -21,6 +22,8 @@ export default async function DocumentoContrato({ params }: { params: Promise<{ 
   const db = base();
   const c = contrato(db, Number(id));
   if (!c) notFound();
+  // Hecho fuera de la app: el documento es el archivo original.
+  if (esExterno(c.datos)) redirect(`/archivos/${c.datos.externo.archivo}`);
   const p = proyectoYCliente(db, c.proyecto_id);
   const prov = proveedor(db);
   const r = redactarContrato(c.datos, { nombre: p.cliente ?? "", domicilio: p.domicilio || "________________" },

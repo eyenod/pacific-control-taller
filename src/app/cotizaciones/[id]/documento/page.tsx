@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { esExterno } from "@/lib/externos";
+import { notFound, redirect } from "next/navigation";
 import { base, parametro } from "@/lib/db";
 import { requerirUsuario } from "@/lib/acceso";
 import { documento, folioDeCotizacion } from "@/lib/cotizacion/documentos";
@@ -72,6 +73,8 @@ export default async function DocumentoCotizacion({ params, searchParams }: {
   const db = base();
   const d = documento(db, Number(id));
   if (!d) notFound();
+  // Hecho fuera de la app: el documento es el archivo original.
+  if (esExterno(d.datos)) redirect(`/archivos/${d.datos.externo.archivo}`);
   const p = db.prepare("SELECT p.numero, p.descripcion, c.nombre AS cliente, c.telefono FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.id = ?")
     .get(d.proyecto_id) as { numero: number; descripcion: string; cliente: string | null; telefono: string | null };
   const nombres = nombresOpciones(d.datos);

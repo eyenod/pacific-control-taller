@@ -38,6 +38,32 @@ export async function guardarFoto(archivo: File, carpeta: string): Promise<strin
   return relativa;
 }
 
+/** Documentos hechos fuera de la app (cotización en PDF o Excel, contrato escaneado). */
+export const TIPOS_DOCUMENTO: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".xls": "application/vnd.ms-excel",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".doc": "application/msword",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".heic": "image/heic",
+};
+
+/** Guarda un documento subido conservando su extensión. Devuelve la ruta relativa. */
+export async function guardarDocumento(archivo: File, carpeta: string): Promise<string> {
+  if (!archivo || archivo.size === 0) throw new ArchivoInvalido("Falta el archivo.");
+  const ext = path.extname(archivo.name).toLowerCase();
+  if (!TIPOS_DOCUMENTO[ext]) throw new ArchivoInvalido("El archivo debe ser PDF, Excel, Word o foto.");
+  if (archivo.size > MAXIMO_BYTES) throw new ArchivoInvalido("El archivo pesa más de 15 MB.");
+  const contenido = Buffer.from(await archivo.arrayBuffer());
+  if (ext === ".pdf" && contenido.subarray(0, 5).toString("latin1") !== "%PDF-") throw new ArchivoInvalido("Ese archivo no es un PDF válido.");
+  const relativa = path.join(carpeta, `${Date.now()}-${randomBytes(4).toString("hex")}${ext === ".jpeg" ? ".jpg" : ext}`);
+  const destino = rutaSegura(relativa);
+  if (!destino) throw new ArchivoInvalido("Ruta inválida.");
+  await mkdir(path.dirname(destino), { recursive: true });
+  await writeFile(destino, contenido);
+  return relativa;
+}
+
 /** Mueve una foto pendiente a la carpeta del proyecto cuando se confirma el pago. */
 export async function moverFoto(relativa: string, carpeta: string): Promise<string> {
   const origen = rutaSegura(relativa);
